@@ -40,7 +40,10 @@ expect() {
 		failures=$((failures + 1))
 		echo "not ok $total - $fixture"
 		printf '%s' "$problems"
-		echo "$out" | sed 's/^/    | /'
+		local line
+		while IFS= read -r line; do
+			printf '    | %s\n' "$line"
+		done <<< "$out"
 	else
 		echo "ok $total - $fixture"
 	fi
