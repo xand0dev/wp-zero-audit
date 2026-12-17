@@ -18,8 +18,17 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Performance_Checks {
 
-	private const WARN_BYTES = 204800;
-	private const FAIL_BYTES = 1048576;
+	/**
+	 * Performance.html_weight: homepage HTML above this many bytes (200 KB) gives warn.
+	 */
+	public const HTML_WARN_BYTES = 204800;
+
+	/**
+	 * Performance.html_weight: homepage HTML above this many bytes (1024 KB) gives fail.
+	 * A body cut at Http_Client::MAX_RESPONSE_BYTES (2 MB) is always fail.
+	 */
+	public const HTML_FAIL_BYTES = 1048576;
+
 	private const MAX_LISTED = 10;
 
 	/**
@@ -61,17 +70,19 @@ final class Performance_Checks {
 		if ( $bytes >= Http_Client::MAX_RESPONSE_BYTES ) {
 			return Check::result( 'performance.html_weight', Check::FAIL, __( 'Homepage HTML is at least 2 MB (the download was cut at 2 MB).', 'wp-zero-audit' ), $items, $sources, $advice );
 		}
-		if ( $bytes > self::FAIL_BYTES ) {
-			/* translators: %d: size in KB. */
-			return Check::result( 'performance.html_weight', Check::FAIL, sprintf( __( 'Homepage HTML is %d KB (threshold for fail: 1024 KB).', 'wp-zero-audit' ), $kb ), $items, $sources, $advice );
+		$warn_kb = intdiv( self::HTML_WARN_BYTES, 1024 );
+		$fail_kb = intdiv( self::HTML_FAIL_BYTES, 1024 );
+		if ( $bytes > self::HTML_FAIL_BYTES ) {
+			/* translators: 1: size in KB, 2: threshold in KB. */
+			return Check::result( 'performance.html_weight', Check::FAIL, sprintf( __( 'Homepage HTML is %1$d KB (threshold for fail: %2$d KB).', 'wp-zero-audit' ), $kb, $fail_kb ), $items, $sources, $advice );
 		}
-		if ( $bytes > self::WARN_BYTES ) {
-			/* translators: %d: size in KB. */
-			return Check::result( 'performance.html_weight', Check::WARN, sprintf( __( 'Homepage HTML is %d KB (threshold for warn: 200 KB).', 'wp-zero-audit' ), $kb ), $items, $sources, $advice );
+		if ( $bytes > self::HTML_WARN_BYTES ) {
+			/* translators: 1: size in KB, 2: threshold in KB. */
+			return Check::result( 'performance.html_weight', Check::WARN, sprintf( __( 'Homepage HTML is %1$d KB (threshold for warn: %2$d KB).', 'wp-zero-audit' ), $kb, $warn_kb ), $items, $sources, $advice );
 		}
 
-		/* translators: %d: size in KB. */
-		return Check::result( 'performance.html_weight', Check::PASS, sprintf( __( 'Homepage HTML is %d KB (threshold for warn: 200 KB).', 'wp-zero-audit' ), $kb ), $items, $sources );
+		/* translators: 1: size in KB, 2: threshold in KB. */
+		return Check::result( 'performance.html_weight', Check::PASS, sprintf( __( 'Homepage HTML is %1$d KB (threshold for warn: %2$d KB).', 'wp-zero-audit' ), $kb, $warn_kb ), $items, $sources );
 	}
 
 	/**

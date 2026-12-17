@@ -19,9 +19,19 @@ defined( 'ABSPATH' ) || exit;
 final class Https_Checks {
 
 	/**
-	 * Permanent redirect statuses.
+	 * Https.redirect: only these statuses count as permanent; any other hop in the chain gives warn.
 	 */
-	private const PERMANENT = array( 301, 308 );
+	public const PERMANENT_REDIRECTS = array( 301, 308 );
+
+	/**
+	 * Https.available: an HTTPS homepage answering with this status or higher gives warn.
+	 */
+	public const HOME_ERROR_STATUS = 400;
+
+	/**
+	 * Https.mixed_content: at most this many insecure resources are listed in evidence.
+	 */
+	private const MAX_LISTED = 10;
 
 	/**
 	 * Runs the checks.
@@ -80,7 +90,7 @@ final class Https_Checks {
 				__( 'Remove the redirect from https:// to http:// and serve the whole site over HTTPS with a valid certificate.', 'wp-zero-audit' )
 			);
 		}
-		if ( $https->status >= 400 ) {
+		if ( $https->status >= self::HOME_ERROR_STATUS ) {
 			return Check::result(
 				$id,
 				Check::WARN,
@@ -154,7 +164,7 @@ final class Https_Checks {
 		if ( ( $first['location'] ?? '' ) !== $http->final_url ) {
 			$items[] = array( __( 'Final URL', 'wp-zero-audit' ), $http->final_url );
 		}
-		$temporary = array_filter( $http->redirects, static fn( array $hop ): bool => ! in_array( $hop['status'], self::PERMANENT, true ) );
+		$temporary = array_filter( $http->redirects, static fn( array $hop ): bool => ! in_array( $hop['status'], self::PERMANENT_REDIRECTS, true ) );
 		if ( $temporary ) {
 			return Check::result(
 				$id,
@@ -198,7 +208,7 @@ final class Https_Checks {
 			Check::WARN,
 			/* translators: %d: number of resources. */
 			sprintf( _n( '%d resource on the HTTPS homepage is loaded over plain http://.', '%d resources on the HTTPS homepage are loaded over plain http://.', count( $insecure ), 'wp-zero-audit' ), count( $insecure ) ),
-			array_slice( $insecure, 0, 10 ),
+			array_slice( $insecure, 0, self::MAX_LISTED ),
 			array( $home->final_url ),
 			sprintf(
 				/* translators: %s: http:// origin of the site. */

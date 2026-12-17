@@ -21,6 +21,16 @@ final class Pagespeed_Client {
 	private const ID        = 'performance.pagespeed_mobile';
 
 	/**
+	 * Performance score (0-100) at or above this gives pass.
+	 */
+	public const SCORE_PASS_MIN = 90;
+
+	/**
+	 * Performance score at or above this (and below SCORE_PASS_MIN) gives warn; below it gives fail.
+	 */
+	public const SCORE_WARN_MIN = 50;
+
+	/**
 	 * Clock.
 	 *
 	 * @var Clock
@@ -118,13 +128,20 @@ final class Pagespeed_Client {
 		);
 
 		$points = $metrics['performance_score'];
-		$status = $points >= 90 ? Check::PASS : ( $points >= 50 ? Check::WARN : Check::FAIL );
+		$status = $points >= self::SCORE_PASS_MIN ? Check::PASS : ( $points >= self::SCORE_WARN_MIN ? Check::WARN : Check::FAIL );
 
 		$check = Check::result(
 			self::ID,
 			$status,
-			/* translators: %d: performance score 0-100. */
-			sprintf( __( 'Mobile performance score is %d/100 (pass >= 90, warn 50-89, fail < 50).', 'wp-zero-audit' ), $points ),
+			sprintf(
+				/* translators: 1: performance score 0-100, 2: pass minimum, 3: warn minimum, 4: warn maximum, 5: fail limit. */
+				__( 'Mobile performance score is %1$d/100 (pass >= %2$d, warn %3$d-%4$d, fail < %5$d).', 'wp-zero-audit' ),
+				$points,
+				self::SCORE_PASS_MIN,
+				self::SCORE_WARN_MIN,
+				self::SCORE_PASS_MIN - 1,
+				self::SCORE_WARN_MIN
+			),
 			array(
 				array( __( 'Performance score', 'wp-zero-audit' ), (string) $points ),
 				array( __( 'Largest Contentful Paint', 'wp-zero-audit' ), number_format( $metrics['lcp_ms'] / 1000, 1, '.', '' ) . ' s' ),

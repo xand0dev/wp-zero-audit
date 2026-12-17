@@ -19,14 +19,15 @@ defined( 'ABSPATH' ) || exit;
 final class Header_Checks {
 
 	/**
-	 * 180 days: the minimum HSTS max-age treated as "set".
+	 * Headers.hsts: max-age below this (180 days, in seconds) gives warn; no header on HTTPS gives fail.
 	 */
-	private const HSTS_MIN_AGE = 15552000;
+	public const HSTS_MIN_MAX_AGE = 15552000;
 
 	/**
-	 * Oldest PHP minor version that still gets security fixes (December 2026).
+	 * Headers.server_disclosure: X-Powered-By PHP below this minor version adds an end-of-life note
+	 * (oldest PHP branch with security fixes, December 2026).
 	 */
-	private const PHP_SUPPORTED = '8.2';
+	public const PHP_MIN_SUPPORTED = '8.2';
 
 	/**
 	 * Runs the checks.
@@ -70,19 +71,21 @@ final class Header_Checks {
 			return Check::result( $id, Check::FAIL, __( 'The HTTPS homepage has no Strict-Transport-Security header.', 'wp-zero-audit' ), $items, array( $home->final_url ), $advice );
 		}
 		$max_age = preg_match( '/max-age\s*=\s*"?(\d+)/i', $value, $m ) ? (int) $m[1] : 0;
-		if ( $max_age < self::HSTS_MIN_AGE ) {
+		$min_days = intdiv( self::HSTS_MIN_MAX_AGE, DAY_IN_SECONDS );
+		if ( $max_age < self::HSTS_MIN_MAX_AGE ) {
 			return Check::result(
 				$id,
 				Check::WARN,
-				/* translators: %d: max-age in seconds. */
-				sprintf( __( 'HSTS is set, but max-age is only %d seconds (less than 180 days).', 'wp-zero-audit' ), $max_age ),
+				/* translators: 1: max-age in seconds, 2: minimum in days. */
+				sprintf( __( 'HSTS is set, but max-age is only %1$d seconds (less than %2$d days).', 'wp-zero-audit' ), $max_age, $min_days ),
 				$items,
 				array( $home->final_url ),
 				$advice
 			);
 		}
 
-		return Check::result( $id, Check::PASS, __( 'HSTS is set with a max-age of at least 180 days.', 'wp-zero-audit' ), $items, array( $home->final_url ) );
+		/* translators: %d: minimum in days. */
+		return Check::result( $id, Check::PASS, sprintf( __( 'HSTS is set with a max-age of at least %d days.', 'wp-zero-audit' ), $min_days ), $items, array( $home->final_url ) );
 	}
 
 	/**
@@ -196,7 +199,7 @@ final class Header_Checks {
 
 		$advice = __( 'Set \'ServerTokens Prod\' in Apache (or \'server_tokens off\' in nginx) and \'expose_php = Off\' in php.ini.', 'wp-zero-audit' );
 		$php    = $home->header( 'x-powered-by' ) ?? '';
-		if ( preg_match( '/PHP\/(\d+\.\d+)/i', $php, $m ) && version_compare( $m[1], self::PHP_SUPPORTED, '<' ) ) {
+		if ( preg_match( '/PHP\/(\d+\.\d+)/i', $php, $m ) && version_compare( $m[1], self::PHP_MIN_SUPPORTED, '<' ) ) {
 			/* translators: %s: PHP version such as 7.4. */
 			$advice .= ' ' . sprintf( __( 'PHP %s is end-of-life: plan an upgrade to a supported PHP version.', 'wp-zero-audit' ), $m[1] );
 		}

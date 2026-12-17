@@ -32,6 +32,21 @@ final class WordPress_Checks {
 	private const XMLRPC_TEXT = 'XML-RPC server accepts POST requests only.';
 
 	/**
+	 * Wordpress.xmlrpc: these statuses (without the XML-RPC text) count as "blocked".
+	 */
+	public const XMLRPC_BLOCKED_STATUSES = array( 401, 403, 404, 410 );
+
+	/**
+	 * Wordpress.jquery_version: below this version gives fail with severity high.
+	 */
+	public const JQUERY_FAIL_BELOW = '3.0.0';
+
+	/**
+	 * Wordpress.jquery_version: below this version gives warn (CVE-2020-11022, CVE-2020-11023).
+	 */
+	public const JQUERY_WARN_BELOW = '3.5.0';
+
+	/**
 	 * Runs the checks.
 	 *
 	 * @param Audit_Context $context      Context.
@@ -213,7 +228,7 @@ final class WordPress_Checks {
 			);
 		}
 
-		$summary = in_array( $result->status, array( 401, 403, 404, 410 ), true )
+		$summary = in_array( $result->status, self::XMLRPC_BLOCKED_STATUSES, true )
 			/* translators: %d: HTTP status code. */
 			? sprintf( __( '/xmlrpc.php is blocked (HTTP %d).', 'wp-zero-audit' ), $result->status )
 			: __( '/xmlrpc.php does not answer as an XML-RPC server.', 'wp-zero-audit' );
@@ -249,11 +264,11 @@ final class WordPress_Checks {
 		$version = $m[1];
 		$advice  = __( 'Update WordPress core and replace plugins or themes that load their own old jQuery. jQuery before 3.5 has known XSS issues (CVE-2020-11022, CVE-2020-11023).', 'wp-zero-audit' );
 
-		if ( version_compare( $version, '3.0.0', '<' ) ) {
+		if ( version_compare( $version, self::JQUERY_FAIL_BELOW, '<' ) ) {
 			/* translators: %s: jQuery version. */
 			return Check::result( $id, Check::FAIL, sprintf( __( 'jQuery %s is loaded; this branch is no longer maintained and has known vulnerabilities.', 'wp-zero-audit' ), $version ), $items, array( $source ), $advice, 'high' );
 		}
-		if ( version_compare( $version, '3.5.0', '<' ) ) {
+		if ( version_compare( $version, self::JQUERY_WARN_BELOW, '<' ) ) {
 			/* translators: %s: jQuery version. */
 			return Check::result( $id, Check::WARN, sprintf( __( 'jQuery %s is older than 3.5 and has known XSS issues.', 'wp-zero-audit' ), $version ), $items, array( $source ), $advice );
 		}
