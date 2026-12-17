@@ -174,13 +174,15 @@ final class Http_Client {
 			return $is_safe;
 		}
 
-		if ( $this->count > 0 ) {
-			$this->clock->sleep_ms( self::PAUSE_MS );
-		}
-		$remaining = $this->budget->remaining_ms();
-		if ( $remaining < self::MIN_REQUEST_MS ) {
+		// Check the budget before the pause, so that an exhausted audit does not sleep at all.
+		$pause = $this->count > 0 ? self::PAUSE_MS : 0;
+		if ( $this->budget->remaining_ms() < $pause + self::MIN_REQUEST_MS ) {
 			return new WP_Error( 'wpzero_budget_exhausted', __( 'The 15 s time budget of the audit ran out.', 'wp-zero-audit' ) );
 		}
+		if ( $pause > 0 ) {
+			$this->clock->sleep_ms( $pause );
+		}
+		$remaining = $this->budget->remaining_ms();
 
 		++$this->count;
 		$response = wp_remote_get(

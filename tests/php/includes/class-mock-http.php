@@ -131,7 +131,12 @@ class Mock_Http {
 			'args' => $args,
 		);
 		if ( $this->clock ) {
-			$this->clock->advance( $this->latency_ms );
+			// A real transport gives up at the timeout.
+			$timeout_ms = (int) round( (float) $args['timeout'] * 1000 );
+			$this->clock->advance( min( $this->latency_ms, $timeout_ms ) );
+			if ( $this->latency_ms > $timeout_ms ) {
+				return new WP_Error( 'http_request_failed', "cURL error 28: Operation timed out after {$timeout_ms} milliseconds" );
+			}
 		}
 		if ( ! isset( $this->routes[ $url ] ) ) {
 			$this->on( $url, 404, array( 'content-type' => 'text/html' ), 'Not Found' );
