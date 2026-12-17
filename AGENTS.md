@@ -22,7 +22,7 @@ WordPress 6.x, PHP 8.1+, без фреймворків і page builders. HTTP д
 | Зупинити / скинути БД | `npm run env:stop` / `npm run env:reset` |
 | PHP-залежності (у контейнері) | `npm run composer:install` |
 | PHPUnit | `npm run test:php` (аргументи після `--`, напр. `npm run test:php -- --filter Https`) |
-| PHPCS | `npm run lint:php` (потрібен `phpcs.xml.dist` від lane/ci) |
+| PHPCS | `npm run lint:php` (працює після задачі I1 від lane/ci; до того тимчасова команда з docs/tasks.md) |
 | Jest | `npm run test:js` |
 | ESLint | `npm run lint:js` |
 | Збірка адмінки | `npm run build` (dev: `npm start`) |
@@ -43,7 +43,7 @@ WordPress 6.x, PHP 8.1+, без фреймворків і page builders. HTTP д
    UA `WP-Zero-Audit/0.1`, перевірка публічного IP на кожному редіректі, згода `consent: true`,
    `permission_callback` з `manage_options`, nonce, sanitize на вході й escape на виході, повні логіни не виходять за межі сервера.
 5. **Маленькі коміти, Conventional Commits:** `feat(checks): ...`, `test(ui): ...`, `ci: ...`, `docs: ...`.
-   Один логічний крок на коміт. PR тільки коли `test:php`, `test:js`, `lint:*` і `validate:contracts` зелені.
+   Один логічний крок на коміт. PR тільки коли зелені перевірки твоєї лінії (розділ «Перевірки лінії» в docs/tasks.md).
 6. **Без секретів:** жодних ключів, токенів, `.env` у git, логах чи відповідях REST. Ключ LLM тільки в `wp_options`.
 7. **Без нових залежностей** у `package.json` / `composer.json` без дозволу тимліда.
 

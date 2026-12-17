@@ -38,8 +38,11 @@ HTML/заголовки для моків лежать у `tests/php/fixtures/`.
 | C12 | `Pagespeed_Client` і REST `POST /wpzero/v1/audit/pagespeed`: таймаут 25 с, 429/таймаут дають `skipped` з `metrics: null`, мапінг `metrics`, статус за score (≥ 90 pass, 50–89 warn, < 50 fail). Тест на `contracts/fixtures/sample-pagespeed*.json`. | R5b, B9 |
 | C13 | Тести меж: ≤ 20 запитів, усі GET, UA і таймаут у кожному, редірект на `127.0.0.1` / `169.254.169.254` зупинено, повні логіни відсутні у відповіді, без `consent` немає жодного зовнішнього запиту. | DoD 5 |
 
-**Готово, коли:** C1–C13 зроблені, `npm run test:php` зелений, `npm run lint:php` без помилок (після мерджу lane/ci),
-відповіді обох ендпоінтів валідні за схемами, контракт не змінено.
+**Перевірки лінії:** `npm run test:php`, PHPCS і `npm run validate:contracts`. До мерджу I1 PHPCS запускається так:
+`npx wp-env run cli --env-cwd=wp-content/wpzero-repo vendor/bin/phpcs --standard=WordPress --extensions=php wp-zero-audit/wp-zero-audit.php wp-zero-audit/includes tests/php`;
+після мерджу I1 зроби `git rebase main` і використовуй `npm run lint:php`.
+
+**Готово, коли:** C1–C13 зроблені, перевірки лінії зелені, відповіді обох ендпоінтів валідні за схемами, контракт не змінено.
 
 ---
 
@@ -60,7 +63,9 @@ HTML/заголовки для моків лежать у `tests/php/fixtures/`.
 | U5 | Помилки REST (400 `wpzero_*`, 401, 403) показуються через `Notice`; помилка `/audit/pagespeed` перетворюється на `skipped` у звіті. | ADR 0002 |
 | U6 | `App`: форма → `/audit` → звіт → `/audit/pagespeed` → злиття. Jest з мокнутим `apiFetch`, перевіряє порядок викликів і стани. | сценарій 2 |
 
-**Готово, коли:** U1–U6 зроблені, `npm run test:js`, `npm run lint:js` і `npm run build` зелені, контракт не змінено.
+**Перевірки лінії:** `npm run test:js`, `npm run lint:js`, `npm run build`, `npm run validate:contracts`. Docker і wp-env не потрібні.
+
+**Готово, коли:** U1–U6 зроблені, перевірки лінії зелені, контракт не змінено.
 
 ---
 
@@ -75,5 +80,8 @@ HTML/заголовки для моків лежать у `tests/php/fixtures/`.
 | I3 | `scripts/check-boundaries.sh` і крок у CI: у `wp-zero-audit/` немає `wp_remote_post`, `wp_remote_request`, `wp_remote_head`, `curl_*`, `fsockopen`, `file_get_contents('http` поза класом `Http_Client`; немає `__return_true` у `permission_callback`. | ADR 0001 п. 6 |
 | I4 | `blueprint.json` для WordPress Playground: PHP 8.1, логін, встановлення й активація плагіна з репозиторію, відкриття `wp-admin/admin.php?page=wp-zero-audit`. Описати в PR, як потрапляє `build/` (артефакт CI або zip). | демо для співбесіди |
 | I5 | Рев'ю PR `lane/checks` і `lane/ui` за чеклистом: межі B1–B9, відповідність контракту, тест першим, секрети, escape/sanitize, межі папок. Висновок коментарем у PR. | процес |
+
+**Перевірки лінії:** `npm run lint:php` (з новим `phpcs.xml.dist`), `npm run lint:js`, `npm run test:php`, `npm run test:js`,
+`npm run validate:contracts`, `scripts/check-boundaries.sh`; workflow перевірено на PR (усі джоби зелені).
 
 **Готово, коли:** I1–I4 змерджені першим PR, CI зелений на `main`, I5 виконано для кожного PR інших ліній.
