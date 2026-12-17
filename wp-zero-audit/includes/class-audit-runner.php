@@ -62,11 +62,13 @@ final class Audit_Runner {
 	/**
 	 * Runs the audit. Never throws for target problems: an unreachable site gives a report with final_url null.
 	 *
-	 * @param Target $target Validated target (B8 already checked by the caller).
+	 * @param Target      $target Validated target (B8 already checked by the caller).
+	 * @param Budget|null $budget Budget started by the caller before its B8 check, or null to start one now.
 	 * @return array<string, mixed>
 	 */
-	public function run( Target $target ): array {
-		$budget = new Budget( $this->clock, self::BUDGET_MS );
+	public function run( Target $target, ?Budget $budget = null ): array {
+		$budget ??= new Budget( $this->clock, self::BUDGET_MS );
+
 		$client = new Http_Client( $this->guard, $this->clock, $budget );
 		$dns    = new Dns_Resolver( $this->txt_lookup, $budget );
 

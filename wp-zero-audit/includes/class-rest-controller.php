@@ -74,14 +74,18 @@ final class Rest_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function audit( WP_REST_Request $request ) {
+		// The 15 s budget covers the first B8 lookup too (B9): it starts before prepare_target().
+		$clock  = Services::clock();
+		$budget = new Budget( $clock, Audit_Runner::BUDGET_MS );
+
 		$target = self::prepare_target( $request );
 		if ( is_wp_error( $target ) ) {
 			return $target;
 		}
 
-		$runner = new Audit_Runner( Services::clock(), Services::guard(), Services::txt_lookup() );
+		$runner = new Audit_Runner( $clock, Services::guard(), Services::txt_lookup() );
 
-		return rest_ensure_response( $runner->run( $target ) );
+		return rest_ensure_response( $runner->run( $target, $budget ) );
 	}
 
 	/**

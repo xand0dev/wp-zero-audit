@@ -233,6 +233,63 @@ class Test_Boundaries extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The 15 s budget starts before the first B8 lookup of /audit: a slow pre-check leaves less time for requests (B9).
+	 */
+	public function test_budget_includes_the_initial_b8_lookup(): void {
+		Fake_Site::wordpress( $this->http );
+		$clock = new Fake_Clock();
+		$calls = 0;
+		Services::override(
+			array(
+				'clock'       => $clock,
+				'ip_resolver' => static function () use ( $clock, &$calls ): array {
+					// The first lookup is the REST pre-check and takes 12 s.
+					if ( 1 === ++$calls ) {
+						$clock->advance( 12000 );
+					}
+					return array( '93.184.216.34' );
+				},
+			)
+		);
+
+		$report = $this->audit( 'northwind-bakery.example' );
+
+		$this->assertNotEmpty( $this->http->requests );
+		$this->assertEqualsWithDelta( 3.0, $this->http->requests[0]['args']['timeout'], 0.001, 'Only 3 s of the budget are left for the first request.' );
+		$this->assertSame( WPZeroAudit\Clock::iso( Fake_Clock::START_MS ), $report['started_at'] );
+		$this->assertGreaterThanOrEqual( 12000, $report['duration_ms'] );
+		$this->assertLessThanOrEqual( 15000, $report['duration_ms'] );
+	}
+
+	/**
+	 * A pre-check that eats the whole budget: no HTTP request at all, 200 with a valid report.
+	 */
+	public function test_initial_b8_lookup_that_eats_the_budget_gives_report_without_requests(): void {
+		Fake_Site::wordpress( $this->http );
+		$clock = new Fake_Clock();
+		$calls = 0;
+		Services::override(
+			array(
+				'clock'       => $clock,
+				'ip_resolver' => static function () use ( $clock, &$calls ): array {
+					// Only the REST pre-check is slow.
+					if ( 1 === ++$calls ) {
+						$clock->advance( 15000 );
+					}
+					return array( '93.184.216.34' );
+				},
+			)
+		);
+
+		$report = $this->audit( 'northwind-bakery.example' );
+
+		$this->assertSame( 1, $calls, 'With the budget gone, Http_Client does not resolve again.' );
+		$this->assertSame( array(), $this->http->requests );
+		$this->assertSame( 0, $report['requests']['target'] );
+		$this->assertSame( 17, $report['summary']['skipped'] );
+	}
+
+	/**
 	 * Full user logins never appear in the REST response (decision 7, DoD 5).
 	 */
 	public function test_full_logins_are_not_in_response(): void {
