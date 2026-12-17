@@ -33,6 +33,31 @@ final class Rest_Controller {
 				'args'                => self::args(),
 			)
 		);
+		register_rest_route(
+			Plugin::REST_NAMESPACE,
+			'/audit/pagespeed',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'pagespeed' ),
+				'permission_callback' => array( $this, 'can_audit' ),
+				'args'                => self::args(),
+			)
+		);
+	}
+
+	/**
+	 * POST /audit/pagespeed. Stateless: validates url and consent and checks B8 again (ADR 0002).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function pagespeed( WP_REST_Request $request ) {
+		$target = self::prepare_target( $request );
+		if ( is_wp_error( $target ) ) {
+			return $target;
+		}
+
+		return rest_ensure_response( ( new Pagespeed_Client( Services::clock() ) )->run( $target ) );
 	}
 
 	/**
