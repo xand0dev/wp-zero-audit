@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WP Zero Audit</title>
+<meta name="description" content="WordPress-плагін, який перевіряє сайт ззовні: HTTPS, заголовки безпеки, WordPress, SPF і DMARC, швидкість. 18 перевірок, тільки GET-запити.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="WP Zero Audit">
+<meta property="og:description" content="WordPress-плагін для пасивного аудиту сайту. Зібраний за вечір трьома AI-агентами під керівництвом тимліда.">
+<meta property="og:url" content="https://xand0dev.github.io/wp-zero-audit/">
+<meta property="og:image" content="https://xand0dev.github.io/wp-zero-audit/reel.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffe600'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Кейс для портфоліо: WordPress-плагін, який перевіряє сайт ззовні, зібраний за вечір трьома AI-агентами під керівництвом тимліда. Відео, хронологія вечора за реальними часами PR, межі безпеки, знайдені до мерджу помилки, результати й обмеження. Біла сторінка з чорним текстом, сірими площинами і жовтими позначками мерджів.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,6 +64,11 @@ figcaption{margin-top:10px;font-size:14px;color:var(--mute)}
 .key i{display:inline-block;width:22px;height:12px;vertical-align:-1px;margin-right:8px}
 .key i.m{width:16px;height:16px;border-radius:50%;background:var(--y);border:2px solid var(--yink);vertical-align:-3px}
 
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 clamp(20px,3vw,40px);margin-top:clamp(36px,5vw,64px);counter-reset:st}
+.steps h3{grid-column:1/-1;margin-bottom:14px}
+.step{padding:16px 0 4px;border-top:3px solid var(--ink);counter-increment:st}
+.step::before{content:counter(st);display:block;font-size:34px;font-weight:500;line-height:1;letter-spacing:-.02em;margin-bottom:12px}
+.step p{font-size:16px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,4vw,64px)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(24px,3vw,48px)}
 .item{padding:20px 0 24px;border-top:1px solid var(--line)}
@@ -79,8 +92,8 @@ figcaption{margin-top:10px;font-size:14px;color:var(--mute)}
 footer{font-size:15px;color:var(--mute);border-top:1px solid var(--line)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px}
 
-@media(max-width:900px){.hero,.head,.result{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.axis,.row{grid-template-columns:minmax(0,1fr);gap:8px}.axis>span:first-child{display:none}}
+@media(max-width:900px){.hero,.head,.result{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px clamp(20px,3vw,40px)}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid2,.grid3,.steps{grid-template-columns:minmax(0,1fr)}.axis,.row{grid-template-columns:minmax(0,1fr);gap:8px}.axis>span:first-child{display:none}}
 </style>
 </head>
 <body>
@@ -89,7 +102,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 
   <div>
     <h1>WP Zero Audit</h1>
     <p class="lede">WordPress-плагін, який перевіряє чужий сайт ззовні, як анонімний відвідувач: HTTPS, заголовки безпеки, WordPress, поштові записи DNS і швидкість. Я зібрав його за один вечір як тимлід трьох AI-агентів.</p>
-    <div class="links"><a href="https://github.com/xand0dev/wp-zero-audit">Код на GitHub</a><a href="#evening">Як минув вечір</a></div>
+    <div class="links"><a href="https://github.com/xand0dev/wp-zero-audit">Код на GitHub</a><a href="#how">Як проходить аудит</a><a href="#evening">Як минув вечір</a></div>
   </div>
   <figure class="film">
     <video src="reel.mp4" poster="reel.jpg" controls playsinline preload="metadata" aria-label="Відео про WP Zero Audit, 52 секунди, без голосу"></video>
@@ -103,6 +116,13 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 
     <p>Перед онбордингом клієнта агенції треба швидко зрозуміти стан його сайту, а доступу до адмінки ще немає. Плагін стоїть у WordPress самої агенції, робить кілька GET-запитів до сайту клієнта і віддає звіт pass, warn, fail або skipped з доказом для кожного рядка.</p>
   </div>
   <div class="grid3" id="cats"></div>
+  <div class="steps" id="how">
+    <h3>Як проходить аудит</h3>
+    <div class="step"><p>Адміністратор вводить адресу сайту і ставить галочку «маю дозвіл на аудит».</p></div>
+    <div class="step"><p>Сервер перевіряє, що адреса публічна, і робить до 20 GET-запитів до сайту та до 4 запитів DNS.</p></div>
+    <div class="step"><p>За кілька секунд приходить звіт з 17 перевірок. На тестовому сайті це зайняло 3,4 секунди.</p></div>
+    <div class="step"><p>Окремим запитом PageSpeed додає оцінку для мобільних, і підсумок перераховується.</p></div>
+  </div>
 </div></section>
 
 <section class="band" id="evening"><div class="wrap">
@@ -156,7 +176,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 
 </div></section>
 
 <footer class="band"><div class="wrap">
-  <span>WP Zero Audit, грудень 2026</span>
+  <span>WP Zero Audit, грудень 2026. Ліцензія GPL-2.0-or-later.</span>
   <a href="https://github.com/xand0dev/wp-zero-audit">github.com/xand0dev/wp-zero-audit</a>
 </div></footer>
 
@@ -217,7 +237,7 @@ document.getElementById('figs').innerHTML = [
   ['219', 'тестів PHPUnit, мережа в тестах замокана'],
   ['34', 'тести Jest для адмінки'],
   ['4', 'PR, CI зелений на кожному'],
-  ['65', 'комітів у main, маленькими кроками'],
+  ['18', 'перевірок у звіті, кожна з доказом'],
 ].map(([v, l]) => `<div><b>${esc(v)}</b>${esc(l)}</div>`).join('');
 
 items('limits', [
