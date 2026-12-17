@@ -28,10 +28,16 @@ export default function AuditForm( { onSubmit, isBusy } ) {
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 				label={ __( 'Site URL', 'wp-zero-audit' ) }
-				help={ __(
-					'Public website to audit, for example https://example.com',
-					'wp-zero-audit'
-				) }
+				help={
+					<>
+						{ __(
+							'Public website to audit, for example https://example.com',
+							'wp-zero-audit'
+						) }
+						<br />
+						{ __( 'Audits the homepage only', 'wp-zero-audit' ) }
+					</>
+				}
 				type="text"
 				inputMode="url"
 				maxLength={ 2048 }
