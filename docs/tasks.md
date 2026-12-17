@@ -76,7 +76,7 @@ HTML/заголовки для моків лежать у `tests/php/fixtures/`.
 | ID | Задача | Вимоги |
 |---|---|---|
 | I1 | `phpcs.xml.dist`: WordPress Coding Standards, PHPCompatibilityWP `8.1-`, text domain `wp-zero-audit`, префікси `WPZeroAudit` / `wpzero`; шляхи `wp-zero-audit/`, `tests/php/`; виключити `build/`, `vendor/`, `node_modules/`. На поточному скелеті `npm run lint:php` має бути зеленим. Порушення в чужих файлах описати в PR, не правити. | DoD 7 |
-| I2 | `.github/workflows/ci.yml` на `pull_request` і `push` у `main`. Джоби: **contracts** (`validate:contracts`), **js** (`lint:js`, `test:js`, `build`), **php** (`env:start`, `composer:install`, `test:php`, `lint:php`). Node 22, кеш npm, мінімальні `permissions`. | DoD 7 |
+| I2 | `.github/workflows/ci.yml` на `pull_request` і `push` у `main`. Джоби: **contracts** (`validate:contracts`), **js** (`lint:js`, `test:js`, `build`), **php** (`env:start`, `composer:install`, `test:php`, `lint:php`). Node 26 (як у `.nvmrc`; lock-файл згенеровано npm 11), кеш npm, мінімальні `permissions`. | DoD 7 |
 | I3 | `scripts/check-boundaries.sh` і крок у CI: у `wp-zero-audit/` немає `wp_remote_post`, `wp_remote_request`, `wp_remote_head`, `curl_*`, `fsockopen`, `file_get_contents('http` поза класом `Http_Client`; немає `__return_true` у `permission_callback`. | ADR 0001 п. 6 |
 | I4 | `blueprint.json` для WordPress Playground: PHP 8.1, логін, встановлення й активація плагіна з репозиторію, відкриття `wp-admin/admin.php?page=wp-zero-audit`. Описати в PR, як потрапляє `build/` (артефакт CI або zip). | демо для співбесіди |
 | I5 | Рев'ю PR `lane/checks` і `lane/ui` за чеклистом: межі B1–B9, відповідність контракту, тест першим, секрети, escape/sanitize, межі папок. Висновок коментарем у PR. | процес |

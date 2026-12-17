@@ -9,7 +9,7 @@ WordPress-плагін для агенцій: вводиш URL публічно�
 
 ## Запуск
 
-Потрібні Node.js 20+ і Docker (PHP і Composer на машині не потрібні).
+Потрібні Node.js 26 (див. `.nvmrc`) і Docker (PHP і Composer на машині не потрібні).
 
 ```bash
 npm ci
