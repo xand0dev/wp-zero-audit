@@ -260,7 +260,7 @@ final class WordPress_Checks {
 			$summary = sprintf(
 				/* translators: %s: redirect target URL. */
 				__( '/xmlrpc.php redirects to %s, so it does not answer as an XML-RPC server.', 'wp-zero-audit' ),
-				$result->final_url
+				self::redirect_target( $result )
 			);
 		} elseif ( in_array( $result->status, self::XMLRPC_BLOCKED_STATUSES, true ) ) {
 			/* translators: %d: HTTP status code. */
@@ -326,8 +326,22 @@ final class WordPress_Checks {
 	 * @param Http_Result $result Result.
 	 */
 	private static function redirected_away( Http_Result $result ): bool {
-		return $result->redirects
-			&& wp_parse_url( $result->final_url, PHP_URL_PATH ) !== wp_parse_url( $result->url, PHP_URL_PATH );
+		if ( ! $result->redirects ) {
+			return false;
+		}
+		// The last Location: where a followed chain ended, or where an unfollowed redirect pointed (ADR 0001).
+		$target = wp_parse_url( self::redirect_target( $result ) );
+		return ! is_array( $target ) || isset( $target['query'] )
+			|| ( $target['path'] ?? '/' ) !== wp_parse_url( $result->url, PHP_URL_PATH );
+	}
+
+	/**
+	 * Location of the last redirect hop (redacted by Http_Client if it was refused).
+	 *
+	 * @param Http_Result $result Result with at least one redirect.
+	 */
+	private static function redirect_target( Http_Result $result ): string {
+		return (string) $result->redirects[ array_key_last( $result->redirects ) ]['location'];
 	}
 
 	/**
@@ -368,7 +382,8 @@ final class WordPress_Checks {
 	 * @param Http_Result $result Result.
 	 */
 	private static function is_feed( Http_Result $result ): bool {
-		return (bool) preg_match( '#(rss|atom|xml)#i', (string) $result->header( 'content-type' ) );
+		// An unfollowed 3xx is never a feed, whatever its Content-Type.
+		return 200 === $result->status && (bool) preg_match( '#(rss|atom|xml)#i', (string) $result->header( 'content-type' ) );
 	}
 
 	/**
@@ -377,7 +392,7 @@ final class WordPress_Checks {
 	 * @param Http_Result $result Result with at least one redirect.
 	 */
 	private static function redirect_text( Http_Result $result ): string {
-		return Check::status_text( (int) $result->redirects[0]['status'] ) . ' → ' . $result->final_url;
+		return Check::status_text( (int) $result->redirects[0]['status'] ) . ' → ' . self::redirect_target( $result );
 	}
 
 	/**

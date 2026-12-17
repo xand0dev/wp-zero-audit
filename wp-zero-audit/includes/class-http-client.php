@@ -40,7 +40,8 @@ final class Http_Client {
 	private const USERINFO_PATTERN = '#^((?:[a-z][a-z0-9+.\-]*:)?//)[^/?\#]*@#i';
 
 	/**
-	 * Paths the audit may request (B1). Redirect targets are not limited to these.
+	 * Paths the audit may request (B1). Redirects of the homepage may lead to any path; redirects of the other
+	 * paths are followed only to the same path on another scheme or host (ADR 0001).
 	 */
 	public const ALLOWED_PATHS = array(
 		'/',
@@ -143,6 +144,10 @@ final class Http_Client {
 			);
 			if ( is_wp_error( $next ) ) {
 				return new Http_Result( $url, $current, $hop['status'], $hop['headers'], $hop['body'], $redirects, $next );
+			}
+			// B1: only the homepage may be redirected to another path or a query; other paths keep their path.
+			if ( '/' !== $path && ! self::same_path( $next, $path ) ) {
+				return new Http_Result( $url, $current, $hop['status'], $hop['headers'], $hop['body'], $redirects );
 			}
 			if ( count( $redirects ) > self::MAX_REDIRECTS ) {
 				$error = new WP_Error( 'wpzero_too_many_redirects', __( 'Too many redirects.', 'wp-zero-audit' ) );
@@ -255,6 +260,17 @@ final class Http_Client {
 		}
 
 		return $absolute;
+	}
+
+	/**
+	 * Whether a redirect target keeps the whitelisted path and has no query (only scheme or host changed).
+	 *
+	 * @param string $next Absolute redirect target without fragment.
+	 * @param string $path Whitelisted path of the original request.
+	 */
+	private static function same_path( string $next, string $path ): bool {
+		$parts = wp_parse_url( $next );
+		return is_array( $parts ) && ! isset( $parts['query'] ) && ( $parts['path'] ?? '/' ) === $path;
 	}
 
 	/**

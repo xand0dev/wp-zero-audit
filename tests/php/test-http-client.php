@@ -144,6 +144,81 @@ class Test_Http_Client extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Redirects of whitelisted paths other than the homepage: (from, Location, followed?).
+	 *
+	 * @return array<string, array{string, string, bool}>
+	 */
+	public function path_redirects(): array {
+		return array(
+			'homepage to /en/'              => array( 'https://example.com/', '/en/', true ),
+			'homepage to a query'           => array( 'https://example.com/', '/?lang=en', true ),
+			'readme.html to /'              => array( 'https://example.com/readme.html', 'https://example.com/', false ),
+			'xmlrpc.php to /'               => array( 'https://example.com/xmlrpc.php', '/', false ),
+			'wp-json to ?rest_route'        => array( 'https://example.com/wp-json/', '/?rest_route=/', false ),
+			'users to another path'         => array( 'https://example.com/wp-json/wp/v2/users', '/wp-json/', false ),
+			'feed with a query'             => array( 'https://example.com/feed/', '/feed/?type=rss2', false ),
+			'readme.html http to https'     => array( 'http://example.com/readme.html', 'https://example.com/readme.html', true ),
+			'robots.txt to www'             => array( 'https://example.com/robots.txt', 'https://www.example.com/robots.txt', true ),
+			'sitemap.xml to another host'   => array( 'https://example.com/sitemap.xml', 'https://cdn.example.net/sitemap.xml', true ),
+			'sitemap.xml to sitemap_index'  => array( 'https://example.com/sitemap.xml', '/sitemap_index.xml', false ),
+			'xmlrpc.php relative same path' => array( 'http://example.com/xmlrpc.php', '//www.example.com/xmlrpc.php', true ),
+		);
+	}
+
+	/**
+	 * Homepage redirects may go anywhere on a public host; other whitelisted paths only change scheme or host
+	 * (ADR 0001, "білий список і редіректи"). A redirect that is not followed sends no request and returns the 3xx.
+	 *
+	 * @dataProvider path_redirects
+	 *
+	 * @param string $from     Requested URL.
+	 * @param string $location Location header.
+	 * @param bool   $followed Whether the hop may be followed.
+	 */
+	public function test_redirect_rule_by_path( string $from, string $location, bool $followed ): void {
+		$this->http->redirect( $from, $location, 302 );
+
+		$result = $this->client->get( $from );
+		$next   = WP_Http::make_absolute_url( $location, $from );
+
+		if ( $followed ) {
+			$this->assertSame( array( $from, $next ), $this->http->urls() );
+			$this->assertSame( $next, $result->final_url );
+			$this->assertSame( 404, $result->status, 'The mock answers 404 for unknown URLs.' );
+		} else {
+			$this->assertSame( array( $from ), $this->http->urls(), 'No request for a redirect to another path.' );
+			$this->assertTrue( $result->ok() );
+			$this->assertSame( 302, $result->status );
+			$this->assertSame( $from, $result->final_url );
+			$this->assertSame( $location, $result->header( 'location' ) );
+			$this->assertSame(
+				array(
+					array(
+						'url'      => $from,
+						'status'   => 302,
+						'location' => $next,
+					),
+				),
+				$result->redirects
+			);
+		}
+		$this->assertSame( count( $this->http->requests ), $this->client->requests_made() );
+	}
+
+	/**
+	 * A redirect that is not followed still hides user:pass@ in its Location.
+	 */
+	public function test_unfollowed_redirect_with_credentials_is_redacted(): void {
+		$this->http->redirect( 'https://example.com/readme.html', 'https://admin:pw-123@example.com/', 302 );
+
+		$result = $this->client->get( 'https://example.com/readme.html' );
+
+		$this->assertSame( array( 'https://example.com/readme.html' ), $this->http->urls() );
+		$this->assertSame( 'https://***@example.com/', $result->redirects[0]['location'] );
+		$this->assertStringNotContainsString( 'pw-123', (string) wp_json_encode( $result->redirects ) );
+	}
+
+	/**
 	 * Without follow the first hop is returned as is.
 	 */
 	public function test_no_follow_returns_redirect(): void {
@@ -162,7 +237,8 @@ class Test_Http_Client extends WP_UnitTestCase {
 	public function test_redirect_to_private_ip_is_stopped(): void {
 		$this->client = $this->make_client( array( 'metadata.example' => array( '169.254.169.254' ) ) );
 		$this->http->redirect( 'https://example.com/', 'http://127.0.0.1/' )
-			->redirect( 'https://example.com/feed/', 'http://metadata.example/latest/meta-data/' );
+			// Same path on another host passes the path rule, so B8 has to stop it.
+			->redirect( 'https://example.com/feed/', 'http://metadata.example/feed/' );
 
 		$loopback = $this->client->get( 'https://example.com/' );
 		$metadata = $this->client->get( 'https://example.com/feed/' );
@@ -205,11 +281,12 @@ class Test_Http_Client extends WP_UnitTestCase {
 	 * No more than 20 requests per audit, redirect hops included (B3).
 	 */
 	public function test_request_limit_counts_redirect_hops(): void {
-		// Every whitelisted path starts its own endless redirect chain: 6 requests each before the chain is cut.
-		foreach ( Http_Client::ALLOWED_PATHS as $k => $path ) {
-			$this->http->redirect( 'https://example.com' . $path, "https://example.com/{$k}-hop0" );
+		// Every whitelisted path starts its own endless redirect chain on the same path across hosts
+		// (allowed for every path): 6 requests each before the chain is cut.
+		foreach ( Http_Client::ALLOWED_PATHS as $path ) {
+			$this->http->redirect( 'https://example.com' . $path, "https://h0.example.com{$path}" );
 			for ( $i = 0; $i < 10; $i++ ) {
-				$this->http->redirect( "https://example.com/{$k}-hop{$i}", "https://example.com/{$k}-hop" . ( $i + 1 ) );
+				$this->http->redirect( "https://h{$i}.example.com{$path}", 'https://h' . ( $i + 1 ) . ".example.com{$path}" );
 			}
 		}
 

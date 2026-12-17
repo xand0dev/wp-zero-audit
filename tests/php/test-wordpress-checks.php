@@ -302,7 +302,9 @@ class Test_WordPress_Checks extends WP_UnitTestCase {
 		$this->assertNotContains( '200 OK', array_column( $check['evidence']['items'], 'value' ) );
 		$this->assertStringContainsString( 'redirects', $check['evidence']['summary'] );
 		$this->assertStringContainsString( 'does not answer as an XML-RPC server', $check['evidence']['summary'] );
-		$this->assertSame( array( self::ORIGIN . 'xmlrpc.php', self::ORIGIN ), $check['evidence']['sources'] );
+		// The redirect to another path is not followed (ADR 0001): the homepage is not requested, only /xmlrpc.php is read.
+		$this->assertNotContains( self::ORIGIN, $this->http->urls() );
+		$this->assertSame( array( self::ORIGIN . 'xmlrpc.php' ), $check['evidence']['sources'] );
 	}
 
 	/**
@@ -349,6 +351,7 @@ class Test_WordPress_Checks extends WP_UnitTestCase {
 			),
 			$check['evidence']['items']
 		);
+		$this->assertNotContains( self::ORIGIN, $this->http->urls(), 'The redirect to / is not followed.' );
 	}
 
 	/**
@@ -386,6 +389,7 @@ class Test_WordPress_Checks extends WP_UnitTestCase {
 			),
 			$check['evidence']['items']
 		);
+		$this->assertNotContains( self::ORIGIN, $this->http->urls(), 'The redirect to / is not followed.' );
 	}
 
 	/**
@@ -404,10 +408,26 @@ class Test_WordPress_Checks extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A users endpoint that redirects to another URL of the same API and lists users still fails.
+	 * A users endpoint redirected to another path is not followed, so no users are read even if that path lists them.
+	 */
+	public function test_users_redirect_to_another_path_reads_no_data(): void {
+		$moved = self::ORIGIN . 'wp-json/';
+		$this->http->redirect( self::ORIGIN . 'wp-json/wp/v2/users', $moved, 302 )
+			->on( $moved, 200, array(), Result_Factory::fixture( 'users.json' ) );
+
+		$check = $this->run_checks( $this->context( Result_Factory::fixture( 'home-wordpress.html' ) ) )['wordpress.user_enumeration'];
+
+		$this->assertSame( 'pass', $check['status'] );
+		$this->assertSame( '302 Found → ' . $moved, $check['evidence']['items'][0]['value'] );
+		$this->assertNotContains( $moved, $this->http->urls() );
+		$this->assertStringNotContainsString( 'Slugs', (string) wp_json_encode( $check ) );
+	}
+
+	/**
+	 * A users endpoint that redirects to the same path on another host and lists users still fails.
 	 */
 	public function test_users_redirect_that_lists_users_fails(): void {
-		$moved = self::ORIGIN . 'wp-json/';
+		$moved = 'https://api.northwind-bakery.example/wp-json/wp/v2/users';
 		$this->http->redirect( self::ORIGIN . 'wp-json/wp/v2/users', $moved, 302 )
 			->on( $moved, 200, array(), Result_Factory::fixture( 'users.json' ) );
 

@@ -5,6 +5,7 @@
  * @package WPZeroAudit
  */
 
+use WPZeroAudit\Http_Client;
 use WPZeroAudit\Services;
 
 /**
@@ -189,17 +190,36 @@ class Test_Boundaries extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A redirect from a whitelisted WordPress path to a private address is stopped too.
+	 * A redirect from a whitelisted WordPress path to the same path on a private address is stopped by B8.
 	 */
 	public function test_redirect_from_wordpress_path_is_stopped(): void {
+		Fake_Site::wordpress( $this->http );
+		$this->http->redirect( Fake_Site::WP_HOME . 'xmlrpc.php', 'http://169.254.169.254/xmlrpc.php' );
+
+		$report = $this->audit( 'northwind-bakery.example' );
+		$xmlrpc = array_column( $report['checks'], null, 'id' )['wordpress.xmlrpc'];
+
+		$this->assertSame( 'skipped', $xmlrpc['status'] );
+		$this->assertNotContains( 'http://169.254.169.254/xmlrpc.php', $this->http->urls() );
+	}
+
+	/**
+	 * A redirect from a whitelisted WordPress path to another path is not followed at all (B1, ADR 0001):
+	 * no request, no lookup, and the check explains the redirect.
+	 */
+	public function test_redirect_from_wordpress_path_to_another_path_is_not_followed(): void {
 		Fake_Site::wordpress( $this->http );
 		$this->http->redirect( Fake_Site::WP_HOME . 'xmlrpc.php', 'http://169.254.169.254/latest/meta-data/' );
 
 		$report = $this->audit( 'northwind-bakery.example' );
 		$xmlrpc = array_column( $report['checks'], null, 'id' )['wordpress.xmlrpc'];
 
-		$this->assertSame( 'skipped', $xmlrpc['status'] );
-		$this->assertNotContains( 'http://169.254.169.254/latest/meta-data/', $this->http->urls() );
+		$this->assertSame( 'pass', $xmlrpc['status'] );
+		$this->assertSame( '301 Moved Permanently → http://169.254.169.254/latest/meta-data/', $xmlrpc['evidence']['items'][0]['value'] );
+		$this->assertNotContains( '169.254.169.254', $this->resolved );
+		foreach ( $this->http->urls() as $url ) {
+			$this->assertContains( wp_parse_url( $url, PHP_URL_PATH ), Http_Client::ALLOWED_PATHS, $url );
+		}
 	}
 
 	/**
