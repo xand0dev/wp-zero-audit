@@ -32,17 +32,17 @@ final class WordPress_Checks {
 	private const XMLRPC_TEXT = 'XML-RPC server accepts POST requests only.';
 
 	/**
-	 * Wordpress.xmlrpc: these statuses (without the XML-RPC text) count as "blocked".
+	 * The xmlrpc check: these statuses (without the XML-RPC text) count as "blocked".
 	 */
 	public const XMLRPC_BLOCKED_STATUSES = array( 401, 403, 404, 410 );
 
 	/**
-	 * Wordpress.jquery_version: below this version gives fail with severity high.
+	 * The jquery_version check: below this version gives fail with severity high.
 	 */
 	public const JQUERY_FAIL_BELOW = '3.0.0';
 
 	/**
-	 * Wordpress.jquery_version: below this version gives warn (CVE-2020-11022, CVE-2020-11023).
+	 * The jquery_version check: below this version gives warn (CVE-2020-11022, CVE-2020-11023).
 	 */
 	public const JQUERY_WARN_BELOW = '3.5.0';
 
@@ -103,9 +103,15 @@ final class WordPress_Checks {
 			}
 		}
 
+		// Redirect notes are evidence for the reader, not places where the version is visible.
+		$notes = array();
+
 		$feed = self::fetch( $context, 'feed/' );
 		if ( ! $feed->ok() ) {
 			++$failed;
+		} elseif ( self::redirected_away( $feed ) && ! self::is_feed( $feed ) ) {
+			/* translators: %s: "301 Moved Permanently → https://example.com/". */
+			$notes[] = array( '/feed/', sprintf( __( '%s (not a feed)', 'wp-zero-audit' ), self::redirect_text( $feed ) ) );
 		} elseif ( 200 === $feed->status && preg_match( '#<generator>\s*([^<]*wordpress\.org[^<]*)</generator>#i', $feed->body, $m ) ) {
 			$items[]   = array( '/feed/ <generator>', trim( $m[1] ) );
 			$sources[] = $feed->final_url;
@@ -117,6 +123,9 @@ final class WordPress_Checks {
 		$readme = self::fetch( $context, 'readme.html' );
 		if ( ! $readme->ok() ) {
 			++$failed;
+		} elseif ( self::redirected_away( $readme ) ) {
+			/* translators: %s: "302 Found → https://example.com/". */
+			$notes[] = array( '/readme.html', sprintf( __( '%s (file is not served)', 'wp-zero-audit' ), self::redirect_text( $readme ) ) );
 		} elseif ( 200 === $readme->status && false !== stripos( $readme->body, 'WordPress' ) ) {
 			$items[]   = array( '/readme.html', __( '200 OK (file is public)', 'wp-zero-audit' ) );
 			$sources[] = $readme->final_url;
@@ -130,8 +139,8 @@ final class WordPress_Checks {
 				$id,
 				Check::PASS,
 				__( 'No WordPress version was found in the generator tag, /feed/ or /readme.html.', 'wp-zero-audit' ),
-				array(),
-				array( $home->final_url, $feed->final_url, $readme->final_url )
+				$notes,
+				array( $home->final_url, $feed->url, $feed->final_url, $readme->url, $readme->final_url )
 			);
 		}
 
@@ -146,7 +155,7 @@ final class WordPress_Checks {
 			$id,
 			Check::WARN,
 			$summary,
-			$items,
+			array_merge( $items, $notes ),
 			$sources,
 			__( 'Keep WordPress core on the latest release, delete readme.html, and remove the generator tag (remove_action(\'wp_head\', \'wp_generator\') and the \'the_generator\' filter).', 'wp-zero-audit' )
 		);
@@ -179,9 +188,11 @@ final class WordPress_Checks {
 			return Check::result(
 				$id,
 				Check::PASS,
-				__( '/wp-json/wp/v2/users does not list users to anonymous visitors.', 'wp-zero-audit' ),
-				array( array( __( 'Response', 'wp-zero-audit' ), Check::status_text( (int) $result->status ) ) ),
-				array( $result->url )
+				self::redirected_away( $result )
+					? __( '/wp-json/wp/v2/users redirects to another page and does not list users to anonymous visitors.', 'wp-zero-audit' )
+					: __( '/wp-json/wp/v2/users does not list users to anonymous visitors.', 'wp-zero-audit' ),
+				self::response_items( $result ),
+				self::response_sources( $result )
 			);
 		}
 
@@ -193,11 +204,14 @@ final class WordPress_Checks {
 			Check::FAIL,
 			/* translators: %d: number of users. */
 			sprintf( _n( '/wp-json/wp/v2/users lists %d user to anonymous visitors. Slugs are masked in this report.', '/wp-json/wp/v2/users lists %d users to anonymous visitors. Slugs are masked in this report.', $count, 'wp-zero-audit' ), $count ),
-			array(
-				array( __( 'Users exposed', 'wp-zero-audit' ), (string) $count ),
-				array( __( 'Slugs (masked)', 'wp-zero-audit' ), implode( ', ', array_slice( $masked, 0, 20 ) ) ),
+			array_merge(
+				array(
+					array( __( 'Users exposed', 'wp-zero-audit' ), (string) $count ),
+					array( __( 'Slugs (masked)', 'wp-zero-audit' ), implode( ', ', array_slice( $masked, 0, 20 ) ) ),
+				),
+				$result->redirects ? self::response_items( $result ) : array()
 			),
-			array( $result->url ),
+			self::response_sources( $result ),
 			__( 'Restrict the users endpoint to logged-in users (rest_endpoints filter or a security plugin) and make sure author archives do not reveal login names. Use strong passwords and 2FA for all admins.', 'wp-zero-audit' )
 		);
 	}
@@ -214,7 +228,8 @@ final class WordPress_Checks {
 			return Check::skipped_for_error( $id, $result->error, array( $result->url ) );
 		}
 
-		$items = array( array( __( 'Response', 'wp-zero-audit' ), Check::status_text( (int) $result->status ) ) );
+		$items   = self::response_items( $result );
+		$sources = self::response_sources( $result );
 
 		if ( false !== stripos( $result->body, self::XMLRPC_TEXT ) ) {
 			$items[] = array( __( 'Body', 'wp-zero-audit' ), self::XMLRPC_TEXT );
@@ -223,17 +238,25 @@ final class WordPress_Checks {
 				Check::WARN,
 				__( '/xmlrpc.php is reachable and accepts POST requests (checked with GET only).', 'wp-zero-audit' ),
 				$items,
-				array( $result->url ),
+				$sources,
 				__( 'If Jetpack or the mobile app are not used, block /xmlrpc.php at the web server or with the \'xmlrpc_enabled\' filter. It is a common target for password brute force.', 'wp-zero-audit' )
 			);
 		}
 
-		$summary = in_array( $result->status, self::XMLRPC_BLOCKED_STATUSES, true )
+		if ( self::redirected_away( $result ) ) {
+			$summary = sprintf(
+				/* translators: %s: redirect target URL. */
+				__( '/xmlrpc.php redirects to %s, so it does not answer as an XML-RPC server.', 'wp-zero-audit' ),
+				$result->final_url
+			);
+		} elseif ( in_array( $result->status, self::XMLRPC_BLOCKED_STATUSES, true ) ) {
 			/* translators: %d: HTTP status code. */
-			? sprintf( __( '/xmlrpc.php is blocked (HTTP %d).', 'wp-zero-audit' ), $result->status )
-			: __( '/xmlrpc.php does not answer as an XML-RPC server.', 'wp-zero-audit' );
+			$summary = sprintf( __( '/xmlrpc.php is blocked (HTTP %d).', 'wp-zero-audit' ), $result->status );
+		} else {
+			$summary = __( '/xmlrpc.php does not answer as an XML-RPC server.', 'wp-zero-audit' );
+		}
 
-		return Check::result( $id, Check::PASS, $summary, $items, array( $result->url ) );
+		return Check::result( $id, Check::PASS, $summary, $items, $sources );
 	}
 
 	/**
@@ -281,6 +304,69 @@ final class WordPress_Checks {
 			: sprintf( __( 'jQuery %s is loaded.', 'wp-zero-audit' ), $version );
 
 		return Check::result( $id, Check::PASS, $summary, $items, array( $source ) );
+	}
+
+	/**
+	 * Whether redirects led away from the requested path (for example to the homepage). The answer then
+	 * belongs to another page and does not show that the whitelisted file or endpoint is served.
+	 *
+	 * @param Http_Result $result Result.
+	 */
+	private static function redirected_away( Http_Result $result ): bool {
+		return $result->redirects
+			&& wp_parse_url( $result->final_url, PHP_URL_PATH ) !== wp_parse_url( $result->url, PHP_URL_PATH );
+	}
+
+	/**
+	 * Whether the answer is an RSS/Atom feed by Content-Type.
+	 *
+	 * @param Http_Result $result Result.
+	 */
+	private static function is_feed( Http_Result $result ): bool {
+		return (bool) preg_match( '#(rss|atom|xml)#i', (string) $result->header( 'content-type' ) );
+	}
+
+	/**
+	 * "302 Found → https://example.com/": status of the first redirect and where the chain ended.
+	 *
+	 * @param Http_Result $result Result with at least one redirect.
+	 */
+	private static function redirect_text( Http_Result $result ): string {
+		return Check::status_text( (int) $result->redirects[0]['status'] ) . ' → ' . $result->final_url;
+	}
+
+	/**
+	 * "Response" items: every redirect hop with its Location, then the final status unless the chain
+	 * left the requested path (the status of another page would be misleading).
+	 *
+	 * @param Http_Result $result Result with a response.
+	 * @return array[]
+	 */
+	private static function response_items( Http_Result $result ): array {
+		$items = array();
+		foreach ( $result->redirects as $i => $hop ) {
+			$items[] = array(
+				0 === $i ? __( 'Response', 'wp-zero-audit' ) : __( 'Then', 'wp-zero-audit' ),
+				Check::status_text( (int) $hop['status'] ) . ' → ' . $hop['location'],
+			);
+		}
+		if ( ! self::redirected_away( $result ) ) {
+			$items[] = array(
+				$result->redirects ? __( 'Final response', 'wp-zero-audit' ) : __( 'Response', 'wp-zero-audit' ),
+				Check::status_text( (int) $result->status ),
+			);
+		}
+		return $items;
+	}
+
+	/**
+	 * Requested URL and, after redirects, the URL that answered.
+	 *
+	 * @param Http_Result $result Result.
+	 * @return string[]
+	 */
+	private static function response_sources( Http_Result $result ): array {
+		return array_values( array_unique( array( $result->url, $result->final_url ) ) );
 	}
 
 	/**

@@ -266,6 +266,165 @@ class Test_WordPress_Checks extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Redirect statuses used by sites that hide a path behind the homepage.
+	 *
+	 * @return array<string, array{int, string}>
+	 */
+	public function redirect_statuses(): array {
+		return array(
+			'302' => array( 302, '302 Found' ),
+			'301' => array( 301, '301 Moved Permanently' ),
+		);
+	}
+
+	/**
+	 * Station 04 finding: /xmlrpc.php → 302 to the homepage. Pass, and the evidence shows the redirect, not the homepage's 200.
+	 *
+	 * @dataProvider redirect_statuses
+	 *
+	 * @param int    $status HTTP status of the redirect.
+	 * @param string $text   Status text.
+	 */
+	public function test_xmlrpc_redirect_to_homepage_shows_the_redirect( int $status, string $text ): void {
+		$this->http->redirect( self::ORIGIN . 'xmlrpc.php', self::ORIGIN, $status )
+			->on( self::ORIGIN, 200, array(), Result_Factory::fixture( 'home-wordpress.html' ) );
+
+		$check = $this->run_checks( $this->context( Result_Factory::fixture( 'home-wordpress.html' ) ) )['wordpress.xmlrpc'];
+
+		$this->assertSame( 'pass', $check['status'] );
+		$this->assertSame(
+			array(
+				'label' => 'Response',
+				'value' => $text . ' → ' . self::ORIGIN,
+			),
+			$check['evidence']['items'][0]
+		);
+		$this->assertNotContains( '200 OK', array_column( $check['evidence']['items'], 'value' ) );
+		$this->assertStringContainsString( 'redirects', $check['evidence']['summary'] );
+		$this->assertStringContainsString( 'does not answer as an XML-RPC server', $check['evidence']['summary'] );
+		$this->assertSame( array( self::ORIGIN . 'xmlrpc.php', self::ORIGIN ), $check['evidence']['sources'] );
+	}
+
+	/**
+	 * A redirect that ends at a real XML-RPC server is still a warning, with the chain in the evidence.
+	 */
+	public function test_xmlrpc_redirect_to_a_real_server_warns(): void {
+		$moved = 'https://blog.northwind-bakery.example/xmlrpc.php';
+		$this->http->redirect( self::ORIGIN . 'xmlrpc.php', $moved, 301 )
+			->on( $moved, 405, array(), 'XML-RPC server accepts POST requests only.' );
+
+		$check = $this->run_checks( $this->context( Result_Factory::fixture( 'home-wordpress.html' ) ) )['wordpress.xmlrpc'];
+
+		$this->assertSame( 'warn', $check['status'] );
+		$this->assertSame(
+			array( '301 Moved Permanently → ' . $moved, '405 Method Not Allowed' ),
+			array_slice( array_column( $check['evidence']['items'], 'value' ), 0, 2 )
+		);
+		$this->assertSame( array( self::ORIGIN . 'xmlrpc.php', $moved ), $check['evidence']['sources'] );
+	}
+
+	/**
+	 * /readme.html → 302 to a homepage that mentions WordPress is not "file is public".
+	 *
+	 * @dataProvider redirect_statuses
+	 *
+	 * @param int    $status HTTP status of the redirect.
+	 * @param string $text   Status text.
+	 */
+	public function test_readme_redirect_to_homepage_is_not_public( int $status, string $text ): void {
+		$home = '<html><head></head><body><link rel="https://api.w.org/" href="/wp-json/">Proudly powered by WordPress</body></html>';
+		$this->http->on( self::ORIGIN . 'feed/', 404 )
+			->redirect( self::ORIGIN . 'readme.html', self::ORIGIN, $status )
+			->on( self::ORIGIN, 200, array(), $home );
+
+		$check = $this->run_checks( $this->context( $home ) )['wordpress.version_disclosure'];
+
+		$this->assertSame( 'pass', $check['status'] );
+		$json = wp_json_encode( $check['evidence'] );
+		$this->assertStringNotContainsString( 'file is public', $json );
+		$this->assertContains(
+			array(
+				'label' => '/readme.html',
+				'value' => $text . ' → ' . self::ORIGIN . ' (file is not served)',
+			),
+			$check['evidence']['items']
+		);
+	}
+
+	/**
+	 * A redirected readme does not count as a public place next to a real generator tag.
+	 */
+	public function test_readme_redirect_is_not_counted_with_generator(): void {
+		$this->http->on( self::ORIGIN . 'feed/', 404 )
+			->redirect( self::ORIGIN . 'readme.html', self::ORIGIN, 302 )
+			->on( self::ORIGIN, 200, array(), Result_Factory::fixture( 'home-wordpress.html' ) );
+
+		$check = $this->run_checks( $this->context( Result_Factory::fixture( 'home-wordpress.html' ) ) )['wordpress.version_disclosure'];
+
+		$this->assertSame( 'warn', $check['status'] );
+		$this->assertSame( 'WordPress 6.4.2 is visible in 1 public place.', $check['evidence']['summary'] );
+		$this->assertStringNotContainsString( 'file is public', wp_json_encode( $check['evidence'] ) );
+	}
+
+	/**
+	 * /feed/ → 301 to the homepage: the homepage is not a feed, so there is no /feed/ generator.
+	 */
+	public function test_feed_redirect_to_homepage_is_not_a_feed(): void {
+		$home = '<html><head><link rel="https://api.w.org/" href="/wp-json/"></head><body><generator>WordPress https://wordpress.org/?v=6.4.2</generator></body></html>';
+		$this->http->redirect( self::ORIGIN . 'feed/', self::ORIGIN, 301 )
+			->on( self::ORIGIN, 200, array(), $home )
+			->on( self::ORIGIN . 'readme.html', 404 );
+
+		$check = $this->run_checks( $this->context( $home ) )['wordpress.version_disclosure'];
+
+		$this->assertSame( 'pass', $check['status'] );
+		$this->assertNotContains( '/feed/ <generator>', array_column( $check['evidence']['items'], 'label' ) );
+		$this->assertContains(
+			array(
+				'label' => '/feed/',
+				'value' => '301 Moved Permanently → ' . self::ORIGIN . ' (not a feed)',
+			),
+			$check['evidence']['items']
+		);
+	}
+
+	/**
+	 * /wp-json/wp/v2/users → 302 to the homepage: pass, and the evidence shows the redirect.
+	 */
+	public function test_users_redirect_to_homepage_passes_with_redirect_evidence(): void {
+		$this->http->redirect( self::ORIGIN . 'wp-json/wp/v2/users', self::ORIGIN, 302 )
+			->on( self::ORIGIN, 200, array(), Result_Factory::fixture( 'home-wordpress.html' ) );
+
+		$check = $this->run_checks( $this->context( Result_Factory::fixture( 'home-wordpress.html' ) ) )['wordpress.user_enumeration'];
+
+		$this->assertSame( 'pass', $check['status'] );
+		$this->assertSame( '302 Found → ' . self::ORIGIN, $check['evidence']['items'][0]['value'] );
+		$this->assertNotContains( '200 OK', array_column( $check['evidence']['items'], 'value' ) );
+		$this->assertStringContainsString( 'redirects', $check['evidence']['summary'] );
+	}
+
+	/**
+	 * A users endpoint that redirects to another URL of the same API and lists users still fails.
+	 */
+	public function test_users_redirect_that_lists_users_fails(): void {
+		$moved = self::ORIGIN . 'wp-json/';
+		$this->http->redirect( self::ORIGIN . 'wp-json/wp/v2/users', $moved, 302 )
+			->on( $moved, 200, array(), Result_Factory::fixture( 'users.json' ) );
+
+		$check = $this->run_checks( $this->context( Result_Factory::fixture( 'home-wordpress.html' ) ) )['wordpress.user_enumeration'];
+
+		$this->assertSame( 'fail', $check['status'] );
+		$this->assertContains(
+			array(
+				'label' => 'Response',
+				'value' => '302 Found → ' . $moved,
+			),
+			$check['evidence']['items']
+		);
+		$this->assertSame( array( self::ORIGIN . 'wp-json/wp/v2/users', $moved ), $check['evidence']['sources'] );
+	}
+
+	/**
 	 * When the request limit or budget is spent, the checks that need a request are skipped.
 	 */
 	public function test_budget_exhausted_skips(): void {
