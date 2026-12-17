@@ -31,6 +31,11 @@ describe( 'AuditForm', () => {
 		expect( runButton() ).toBeDisabled();
 	} );
 
+	it( 'limits the URL to 2048 characters (audit-request schema)', () => {
+		render( <AuditForm onSubmit={ jest.fn() } isBusy={ false } /> );
+		expect( urlField() ).toHaveAttribute( 'maxlength', '2048' );
+	} );
+
 	it( 'is disabled while a request is running', () => {
 		render( <AuditForm onSubmit={ jest.fn() } isBusy /> );
 		expect( runButton() ).toBeDisabled();

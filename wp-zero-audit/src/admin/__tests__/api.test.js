@@ -30,10 +30,14 @@ describe( 'api', () => {
 		} );
 	} );
 
-	it( 'refuses to call the server without consent', async () => {
+	it.each( [
+		[ 'runAudit', runAudit ],
+		[ 'runPagespeed', runPagespeed ],
+	] )( '%s refuses to call the server without consent', async ( _, run ) => {
 		await expect(
-			runAudit( { url: 'https://a.example', consent: false } )
+			run( { url: 'https://a.example', consent: false } )
 		).rejects.toThrow();
+		await expect( run( { url: 'https://a.example' } ) ).rejects.toThrow();
 		expect( apiFetch ).not.toHaveBeenCalled();
 	} );
 } );

@@ -34,6 +34,7 @@ export default function AuditForm( { onSubmit, isBusy } ) {
 				) }
 				type="text"
 				inputMode="url"
+				maxLength={ 2048 }
 				value={ url }
 				onChange={ setUrl }
 				disabled={ isBusy }
