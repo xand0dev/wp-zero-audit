@@ -31,6 +31,66 @@ class Test_Email_Dns_Checks extends WP_UnitTestCase {
 	private ?Dns_Resolver $dns = null;
 
 	/**
+	 * Target.dns_domain decided in the last run.
+	 *
+	 * @var string
+	 */
+	private string $dns_domain = '';
+
+	/**
+	 * Which domain goes to target.dns_domain (team lead decision on PR #3).
+	 *
+	 * @return array<string, array{string, array, string}>
+	 */
+	public function dns_domain_cases(): array {
+		return array(
+			'both on fallback'        => array(
+				'shop.example.com',
+				array(
+					'example.com'        => array( 'v=spf1 -all' ),
+					'_dmarc.example.com' => array( 'v=DMARC1; p=reject' ),
+				),
+				'example.com',
+			),
+			'only spf, on fallback'   => array( 'shop.example.com', array( 'example.com' => array( 'v=spf1 -all' ) ), 'example.com' ),
+			'only dmarc, on fallback' => array( 'shop.example.com', array( '_dmarc.example.com' => array( 'v=DMARC1; p=none' ) ), 'example.com' ),
+			'both on primary'         => array(
+				'www.shop.example.com',
+				array(
+					'shop.example.com'        => array( 'v=spf1 -all' ),
+					'_dmarc.shop.example.com' => array( 'v=DMARC1; p=reject' ),
+				),
+				'shop.example.com',
+			),
+			'different domains'       => array(
+				'shop.example.com',
+				array(
+					'shop.example.com'   => array( 'v=spf1 -all' ),
+					'_dmarc.example.com' => array( 'v=DMARC1; p=reject' ),
+				),
+				'shop.example.com',
+			),
+			'nothing found'           => array( 'shop.example.com', array(), 'shop.example.com' ),
+			'lookup failed'           => array( 'shop.example.com', array( 'shop.example.com' => false ), 'shop.example.com' ),
+		);
+	}
+
+	/**
+	 * Target.dns_domain is the fallback domain only when records were found there and nowhere else.
+	 *
+	 * @dataProvider dns_domain_cases
+	 *
+	 * @param string $host     Final host.
+	 * @param array  $records  TXT records.
+	 * @param string $expected Expected dns_domain.
+	 */
+	public function test_dns_domain_follows_found_records( string $host, array $records, string $expected ): void {
+		$this->run_checks( $host, $records );
+
+		$this->assertSame( $expected, $this->dns_domain );
+	}
+
+	/**
 	 * Runs the checks for a site whose homepage ended on https://$host/.
 	 *
 	 * @param string                    $host    Final host.
@@ -47,10 +107,13 @@ class Test_Email_Dns_Checks extends WP_UnitTestCase {
 			},
 			new Budget( $clock, 15000 )
 		);
-		$home        = Result_Factory::response( 'https://' . $host . '/', 200 );
-		$context     = new Audit_Context( Target::from_input( $host ), $home, null, null, $this->dns );
-		$checks      = Email_Dns_Checks::run( $context );
+		$home             = Result_Factory::response( 'https://' . $host . '/', 200 );
+		$context          = new Audit_Context( Target::from_input( $host ), $home, null, null, $this->dns );
+		$result           = Email_Dns_Checks::evaluate( $context );
+		$checks           = $result['checks'];
+		$this->dns_domain = $result['dns_domain'];
 
+		$this->assertSame( $checks, Email_Dns_Checks::run( $context ) );
 		$this->assertSame( array( 'email_dns.spf', 'email_dns.dmarc' ), array_column( $checks, 'id' ) );
 		return array_column( $checks, null, 'id' );
 	}

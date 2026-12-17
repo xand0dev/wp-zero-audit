@@ -137,6 +137,22 @@ class Test_Audit_Runner extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Records found only on the last two labels: target.dns_domain is that fallback domain.
+	 */
+	public function test_dns_domain_is_fallback_when_records_are_only_there(): void {
+		Fake_Site::static_site( $this->http, 'shop.static.example' );
+		$records = array(
+			'static.example'        => array( 'v=spf1 -all' ),
+			'_dmarc.static.example' => array( 'v=DMARC1; p=reject' ),
+		);
+
+		$report = $this->audit( 'shop.static.example', static fn( string $name ): array => $records[ $name ] ?? array() );
+
+		$this->assertSame( 'shop.static.example', $report['target']['host'] );
+		$this->assertSame( 'static.example', $report['target']['dns_domain'] );
+	}
+
+	/**
 	 * Unreachable target: still a report, final_url null, https.available fail, the rest skipped.
 	 */
 	public function test_unreachable_target(): void {

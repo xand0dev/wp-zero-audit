@@ -77,8 +77,9 @@ final class Audit_Runner {
 		$home       = $context->homepage();
 
 		if ( ! $home ) {
-			$checks    = $this->unreachable_checks( $context );
-			$detection = array(
+			$checks     = $this->unreachable_checks( $context );
+			$dns_domain = $target->dns_domain;
+			$detection  = array(
 				'is_wordpress' => false,
 				'signals'      => array(),
 			);
@@ -87,10 +88,11 @@ final class Audit_Runner {
 			$https       = Https_Checks::run( $context );
 			$headers     = Header_Checks::run( $context );
 			$performance = Performance_Checks::run( $context );
-			$email       = Email_Dns_Checks::run( $context );
+			$email       = Email_Dns_Checks::evaluate( $context );
+			$dns_domain  = $email['dns_domain'];
 			$detection   = WordPress_Detector::detect( $context );
 			$wordpress   = WordPress_Checks::run( $context, $detection['is_wordpress'] );
-			$checks      = array_merge( $https, $headers, $wordpress, $email, $performance );
+			$checks      = array_merge( $https, $headers, $wordpress, $email['checks'], $performance );
 		}
 
 		$final_url = $home && strlen( $home->final_url ) <= Target::MAX_URL_LENGTH ? $home->final_url : null;
@@ -101,7 +103,7 @@ final class Audit_Runner {
 				'input_url'  => $target->input_url,
 				'final_url'  => $final_url,
 				'host'       => $home ? $context->final_host() : $target->host,
-				'dns_domain' => $home ? $context->dns_domain() : $target->dns_domain,
+				'dns_domain' => $dns_domain,
 			),
 			'started_at'        => Clock::iso( $budget->started_ms ),
 			'finished_at'       => Clock::iso( $this->clock->now_ms() ),

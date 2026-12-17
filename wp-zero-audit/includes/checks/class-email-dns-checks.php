@@ -28,30 +28,61 @@ final class Email_Dns_Checks {
 	 * @return array[]
 	 */
 	public static function run( Audit_Context $context ): array {
+		return self::evaluate( $context )['checks'];
+	}
+
+	/**
+	 * Runs the checks and decides target.dns_domain.
+	 *
+	 * The fallback domain (last two labels) is reported only when records were found there and nowhere else;
+	 * if nothing was found, or SPF and DMARC were found on different domains, the primary domain is reported
+	 * (team lead decision on PR #3).
+	 *
+	 * @param Audit_Context $context Context.
+	 * @return array{checks: array[], dns_domain: string}
+	 */
+	public static function evaluate( Audit_Context $context ): array {
 		$domain = $context->dns_domain();
 		if ( false !== filter_var( $domain, FILTER_VALIDATE_IP ) ) {
 			$reason = __( 'The target is an IP address, so it has no domain for SPF and DMARC.', 'wp-zero-audit' );
-			return array( Check::skipped( 'email_dns.spf', $reason ), Check::skipped( 'email_dns.dmarc', $reason ) );
+			return array(
+				'checks'     => array( Check::skipped( 'email_dns.spf', $reason ), Check::skipped( 'email_dns.dmarc', $reason ) ),
+				'dns_domain' => $domain,
+			);
 		}
 
-		$fallback = Target::fallback_for_domain( $domain );
-		$domains  = array_values( array_filter( array( $domain, $fallback ) ) );
+		$fallback    = Target::fallback_for_domain( $domain );
+		$domains     = array_values( array_filter( array( $domain, $fallback ) ) );
+		$spf_found   = self::find( $context->dns, $domains, '/^v=spf1(\s|$)/i' );
+		$dmarc_names = array_map( static fn( string $d ): string => '_dmarc.' . $d, $domains );
+		$dmarc_found = self::find( $context->dns, $dmarc_names, '/^v=DMARC1\s*(;|$)/i' );
+
+		$found_on = array_unique(
+			array_filter(
+				array(
+					$spf_found['name'] ?? null,
+					isset( $dmarc_found['name'] ) ? substr( $dmarc_found['name'], strlen( '_dmarc.' ) ) : null,
+				)
+			)
+		);
 
 		return array(
-			self::spf( $context->dns, $domains ),
-			self::dmarc( $context->dns, $domains ),
+			'checks'     => array(
+				self::spf( $spf_found, $domains ),
+				self::dmarc( $dmarc_found, $domains ),
+			),
+			'dns_domain' => ( null !== $fallback && array( $fallback ) === array_values( $found_on ) ) ? $fallback : $domain,
 		);
 	}
 
 	/**
 	 * Email_dns.spf.
 	 *
-	 * @param Dns_Resolver $dns     Resolver.
-	 * @param string[]     $domains Domain and optional fallback.
+	 * @param array    $found   Result of find() for SPF.
+	 * @param string[] $domains Domain and optional fallback.
 	 */
-	private static function spf( Dns_Resolver $dns, array $domains ): array {
-		$id    = 'email_dns.spf';
-		$found = self::find( $dns, $domains, '/^v=spf1(\s|$)/i' );
+	private static function spf( array $found, array $domains ): array {
+		$id = 'email_dns.spf';
 		if ( isset( $found['error'] ) ) {
 			return Check::skipped_for_error( $id, $found['error'], self::sources( $found['tried'] ) );
 		}
@@ -114,13 +145,12 @@ final class Email_Dns_Checks {
 	/**
 	 * Email_dns.dmarc.
 	 *
-	 * @param Dns_Resolver $dns     Resolver.
-	 * @param string[]     $domains Domain and optional fallback.
+	 * @param array    $found   Result of find() for _dmarc. names.
+	 * @param string[] $domains Domain and optional fallback.
 	 */
-	private static function dmarc( Dns_Resolver $dns, array $domains ): array {
+	private static function dmarc( array $found, array $domains ): array {
 		$id    = 'email_dns.dmarc';
 		$names = array_map( static fn( string $domain ): string => '_dmarc.' . $domain, $domains );
-		$found = self::find( $dns, $names, '/^v=DMARC1\s*(;|$)/i' );
 		if ( isset( $found['error'] ) ) {
 			return Check::skipped_for_error( $id, $found['error'], self::sources( $found['tried'] ) );
 		}
