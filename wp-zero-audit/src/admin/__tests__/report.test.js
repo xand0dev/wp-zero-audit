@@ -53,6 +53,13 @@ describe( 'mergePagespeed', () => {
 } );
 
 describe( 'skippedPagespeed', () => {
+	it( 'keeps evidence.summary within the schema limit of 500 characters', () => {
+		const result = skippedPagespeed( 'x'.repeat( 5000 ) );
+		expect(
+			result.checks[ 0 ].evidence.summary.length
+		).toBeLessThanOrEqual( 500 );
+	} );
+
 	it( 'builds a schema-shaped skipped check carrying the reason', () => {
 		const result = skippedPagespeed( 'Boom' );
 		expect( result.checks ).toHaveLength( 1 );

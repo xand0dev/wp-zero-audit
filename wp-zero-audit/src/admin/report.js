@@ -51,7 +51,10 @@ export function skippedPagespeed( reason ) {
 							'PageSpeed Insights is unavailable: %s',
 							'wp-zero-audit'
 						),
-						reason
+						// evidence.summary is limited to 500 characters by the schema.
+						reason.length > 400
+							? `${ reason.slice( 0, 399 ) }…`
+							: reason
 					),
 					items: [],
 					sources: [],
