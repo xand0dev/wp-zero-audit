@@ -35,6 +35,7 @@
 | `headers.hsts` | `Header_Checks::HSTS_MIN_MAX_AGE` | `max-age` < 15552000 с (180 днів); заголовка немає → `fail` | `warn` |
 | `headers.server_disclosure` | `Header_Checks::PHP_MIN_SUPPORTED` | `X-Powered-By: PHP/x.y` < 8.2: до рекомендації додається примітка про EOL (статус не змінює) | — |
 | `wordpress.xmlrpc` | `WordPress_Checks::XMLRPC_BLOCKED_STATUSES` | 401, 403, 404, 410 без тексту XML-RPC → «заблоковано» | `pass` |
+| `wordpress.xmlrpc`, `wordpress.user_enumeration` | `WordPress_Checks::INCONCLUSIVE_STATUSES` | будь-який 5xx, 408, 429 без потрібних даних; справжній вміст (текст XML-RPC → `warn`, JSON-список користувачів → `fail`) має пріоритет | `skipped` |
 | `wordpress.jquery_version` | `WordPress_Checks::JQUERY_FAIL_BELOW` | версія < 3.0.0, `severity: high` | `fail` |
 | `wordpress.jquery_version` | `WordPress_Checks::JQUERY_WARN_BELOW` | версія < 3.5.0 (CVE-2020-11022/11023) | `warn` |
 | `performance.html_weight` | `Performance_Checks::HTML_WARN_BYTES` | HTML > 204800 байт (200 КБ) | `warn` |
