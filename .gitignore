@@ -1,0 +1,10 @@
+node_modules/
+vendor/
+wp-zero-audit/build/
+.wp-env.override.json
+.phpunit.result.cache
+.phpunit.cache/
+*.log
+.DS_Store
+.env
+.env.*

@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<phpunit
+	bootstrap="tests/php/bootstrap.php"
+	backupGlobals="false"
+	colors="true"
+	beStrictAboutTestsThatDoNotTestAnything="true"
+	convertDeprecationsToExceptions="true"
+	>
+	<testsuites>
+		<testsuite name="wp-zero-audit">
+			<directory prefix="test-" suffix=".php">./tests/php/</directory>
+		</testsuite>
+	</testsuites>
+	<php>
+		<!-- Tests must never reach the network: every HTTP call is mocked via pre_http_request. -->
+		<const name="WP_HTTP_BLOCK_EXTERNAL" value="true"/>
+	</php>
+</phpunit>
