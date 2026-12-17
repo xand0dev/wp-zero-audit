@@ -425,6 +425,57 @@ class Test_WordPress_Checks extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Server errors and temporary refusals say nothing about XML-RPC or the user list.
+	 *
+	 * @return array<string, array{int, string}>
+	 */
+	public function inconclusive_statuses(): array {
+		$cases = array();
+		$paths = array(
+			'wordpress.xmlrpc'           => 'xmlrpc.php',
+			'wordpress.user_enumeration' => 'wp-json/wp/v2/users',
+		);
+		foreach ( $paths as $id => $path ) {
+			foreach ( array( 500, 503, 429 ) as $status ) {
+				$cases[ "$id $status" ] = array( $id, $path, $status );
+			}
+		}
+		return $cases;
+	}
+
+	/**
+	 * 500, 503 and 429 give skipped with the reason in the summary and no recommendation, not a false pass.
+	 *
+	 * @dataProvider inconclusive_statuses
+	 *
+	 * @param string $id     Check id.
+	 * @param string $path   Path.
+	 * @param int    $status HTTP status.
+	 */
+	public function test_inconclusive_status_is_skipped( string $id, string $path, int $status ): void {
+		$this->http->on( self::ORIGIN . $path, $status, array( 'retry-after' => '120' ), '<html><h1>Service Unavailable</h1></html>' );
+
+		$check = $this->run_checks( $this->context( Result_Factory::fixture( 'home-wordpress.html' ) ) )[ $id ];
+
+		$this->assertSame( 'skipped', $check['status'] );
+		$this->assertNull( $check['recommendation'] );
+		$this->assertStringContainsString( (string) $status, $check['evidence']['summary'] );
+		$this->assertStringContainsString( 'could not be checked', strtolower( $check['evidence']['summary'] ) );
+		$this->assertSame( WPZeroAudit\Check::status_text( $status ), $check['evidence']['items'][0]['value'] );
+	}
+
+	/**
+	 * A real XML-RPC answer is a warning even with an unusual status.
+	 */
+	public function test_xmlrpc_text_wins_over_status(): void {
+		$this->http->on( self::ORIGIN . 'xmlrpc.php', 500, array(), 'XML-RPC server accepts POST requests only.' );
+
+		$check = $this->run_checks( $this->context( Result_Factory::fixture( 'home-wordpress.html' ) ) )['wordpress.xmlrpc'];
+
+		$this->assertSame( 'warn', $check['status'] );
+	}
+
+	/**
 	 * When the request limit or budget is spent, the checks that need a request are skipped.
 	 */
 	public function test_budget_exhausted_skips(): void {

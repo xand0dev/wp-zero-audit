@@ -37,6 +37,11 @@ final class WordPress_Checks {
 	public const XMLRPC_BLOCKED_STATUSES = array( 401, 403, 404, 410 );
 
 	/**
+	 * The xmlrpc and user_enumeration checks: besides any 5xx, these statuses give skipped (timeout, rate limit).
+	 */
+	public const INCONCLUSIVE_STATUSES = array( 408, 429 );
+
+	/**
 	 * The jquery_version check: below this version gives fail with severity high.
 	 */
 	public const JQUERY_FAIL_BELOW = '3.0.0';
@@ -184,6 +189,10 @@ final class WordPress_Checks {
 		}
 		unset( $data );
 
+		if ( ! $masked && ! self::redirected_away( $result ) && self::inconclusive( $result ) ) {
+			return self::skipped_for_status( $id, '/wp-json/wp/v2/users', $result );
+		}
+
 		if ( ! $masked ) {
 			return Check::result(
 				$id,
@@ -241,6 +250,10 @@ final class WordPress_Checks {
 				$sources,
 				__( 'If Jetpack or the mobile app are not used, block /xmlrpc.php at the web server or with the \'xmlrpc_enabled\' filter. It is a common target for password brute force.', 'wp-zero-audit' )
 			);
+		}
+
+		if ( ! self::redirected_away( $result ) && self::inconclusive( $result ) ) {
+			return self::skipped_for_status( $id, '/xmlrpc.php', $result );
 		}
 
 		if ( self::redirected_away( $result ) ) {
@@ -315,6 +328,38 @@ final class WordPress_Checks {
 	private static function redirected_away( Http_Result $result ): bool {
 		return $result->redirects
 			&& wp_parse_url( $result->final_url, PHP_URL_PATH ) !== wp_parse_url( $result->url, PHP_URL_PATH );
+	}
+
+	/**
+	 * Whether the status says nothing about the endpoint: a server error (5xx), a timeout (408) or a
+	 * rate limit (429). Such answers give skipped, not pass.
+	 *
+	 * @param Http_Result $result Result with a response.
+	 */
+	private static function inconclusive( Http_Result $result ): bool {
+		return $result->status >= 500 || in_array( $result->status, self::INCONCLUSIVE_STATUSES, true );
+	}
+
+	/**
+	 * Skipped check for an inconclusive status, with the response in evidence and no recommendation.
+	 *
+	 * @param string      $id     Check id.
+	 * @param string      $path   Path for the summary.
+	 * @param Http_Result $result Result.
+	 */
+	private static function skipped_for_status( string $id, string $path, Http_Result $result ): array {
+		return Check::result(
+			$id,
+			Check::SKIPPED,
+			sprintf(
+				/* translators: 1: path, 2: HTTP status code. */
+				__( 'Could not be checked: %1$s answered HTTP %2$d (server error or temporary refusal), so the answer says nothing about the endpoint. Run the audit again later.', 'wp-zero-audit' ),
+				$path,
+				$result->status
+			),
+			self::response_items( $result ),
+			self::response_sources( $result )
+		);
 	}
 
 	/**
