@@ -183,7 +183,9 @@ class Test_Wordpress_Checks extends WP_UnitTestCase {
 	public function test_full_logins_are_not_in_the_result(): void {
 		$this->http->on( self::ORIGIN . 'wp-json/wp/v2/users', 200, array(), Result_Factory::fixture( 'users.json' ) );
 
-		$json = wp_json_encode( $this->run_checks( $this->context( Result_Factory::fixture( 'home-wordpress.html' ) ) ) );
+		$json = wp_json_encode( $this->run_checks( $this->context( Result_Factory::fixture( 'home-wordpress.html' ) ) ), JSON_UNESCAPED_UNICODE );
+
+		$this->assertStringContainsString( 'о***а', $json );
 
 		foreach ( array( 'administrator', 'eddie-baker', '"jo"', 'олена', 'Anna Admin', '/author/' ) as $secret ) {
 			$this->assertStringNotContainsString( $secret, $json );
