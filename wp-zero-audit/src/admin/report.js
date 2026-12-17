@@ -2,6 +2,8 @@
  * Pure helpers for the audit report (ADR 0002, "Потік в UI").
  */
 
+import { __, sprintf } from '@wordpress/i18n';
+
 export const STATUSES = [ 'pass', 'warn', 'fail', 'skipped' ];
 
 /**
@@ -24,6 +26,41 @@ export function summarise( checks ) {
 		}
 	} );
 	return summary;
+}
+
+/**
+ * A `skipped` PageSpeed result for when /audit/pagespeed fails with an HTTP error (ADR 0002, step 4).
+ * Shaped like a pagespeed-result so it goes through mergePagespeed unchanged.
+ *
+ * @param {string} reason Human-readable error text.
+ * @return {{checks: Object[]}} Result with exactly one skipped check.
+ */
+export function skippedPagespeed( reason ) {
+	return {
+		checks: [
+			{
+				id: 'performance.pagespeed_mobile',
+				category: 'performance',
+				title: __( 'PageSpeed Insights (mobile)', 'wp-zero-audit' ),
+				status: 'skipped',
+				severity: 'medium',
+				evidence: {
+					summary: sprintf(
+						/* translators: %s: error message */
+						__(
+							'PageSpeed Insights is unavailable: %s',
+							'wp-zero-audit'
+						),
+						reason
+					),
+					items: [],
+					sources: [],
+				},
+				recommendation: null,
+				metrics: null,
+			},
+		],
+	};
 }
 
 /**

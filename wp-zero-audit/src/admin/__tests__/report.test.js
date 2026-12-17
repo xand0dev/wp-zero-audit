@@ -1,4 +1,4 @@
-import { summarise, mergePagespeed } from '../report';
+import { summarise, mergePagespeed, skippedPagespeed } from '../report';
 import auditResponse from '../../../../contracts/fixtures/sample-audit-response.json';
 import pagespeedSkipped from '../../../../contracts/fixtures/sample-pagespeed-skipped.json';
 import pagespeedOk from '../../../../contracts/fixtures/sample-pagespeed.json';
@@ -49,5 +49,24 @@ describe( 'mergePagespeed', () => {
 		const before = JSON.stringify( auditResponse );
 		mergePagespeed( auditResponse, pagespeedOk );
 		expect( JSON.stringify( auditResponse ) ).toBe( before );
+	} );
+} );
+
+describe( 'skippedPagespeed', () => {
+	it( 'builds a schema-shaped skipped check carrying the reason', () => {
+		const result = skippedPagespeed( 'Boom' );
+		expect( result.checks ).toHaveLength( 1 );
+		expect( result.checks[ 0 ] ).toMatchObject( {
+			id: 'performance.pagespeed_mobile',
+			category: 'performance',
+			status: 'skipped',
+			severity: 'medium',
+			recommendation: null,
+			metrics: null,
+		} );
+		expect( result.checks[ 0 ].evidence.summary ).toContain( 'Boom' );
+		expect( mergePagespeed( auditResponse, result ).summary.skipped ).toBe(
+			1
+		);
 	} );
 } );
