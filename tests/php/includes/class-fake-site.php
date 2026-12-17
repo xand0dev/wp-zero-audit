@@ -5,6 +5,8 @@
  * @package WPZeroAudit
  */
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- test helper, never loaded by the plugin.
+
 /**
  * Fake sites.
  */

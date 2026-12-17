@@ -7,6 +7,8 @@
 
 use WPZeroAudit\Http_Result;
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- test helper, never loaded by the plugin.
+
 /**
  * Factory for responses that checks read.
  */
