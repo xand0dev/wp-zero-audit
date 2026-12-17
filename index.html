@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WP Zero Audit</title>
+<meta name="claude:search" content="Кейс для портфоліо: WordPress-плагін, який перевіряє сайт ззовні, зібраний за вечір трьома AI-агентами під керівництвом тимліда. Відео, хронологія вечора за реальними часами PR, межі безпеки, знайдені до мерджу помилки, результати й обмеження. Біла сторінка з чорним текстом, сірими площинами і жовтими позначками мерджів.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#55554f,#a9a9a3);--plane:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#c4c4bf,#3a3a37);--y:#ffe600;--yink:#111111}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(40px,6vw,96px);padding-left:max(6vw,16px,env(safe-area-inset-left,0px));padding-right:max(6vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.plane{background:var(--plane)}
+h1,h2,h3{font-weight:500;letter-spacing:-.015em;margin:0}
+h1{font-size:clamp(34px,4.4vw,52px);line-height:1.05}
+h2{font-size:clamp(28px,3.2vw,40px);line-height:1.08;max-width:22ch}
+h3{font-size:19px;line-height:1.3;font-weight:600}
+p{margin:0;max-width:66ch}
+a{color:inherit;text-underline-offset:3px}
+a:focus-visible,video:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+img,video{max-width:100%;display:block}
+figure{margin:0}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:clamp(24px,4vw,64px);align-items:end}
+.lede{margin-top:20px;color:var(--mute)}
+.links{margin-top:28px;display:flex;flex-wrap:wrap;gap:12px 24px;font-weight:600}
+.links a{display:inline-flex;align-items:center;min-height:44px}
+.film video{width:100%;aspect-ratio:16/9;background:var(--plane)}
+figcaption{margin-top:10px;font-size:14px;color:var(--mute)}
+
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(20px,4vw,64px);align-items:start;margin-bottom:clamp(28px,4vw,48px)}
+.head p{color:var(--mute)}
+
+.tl{border-top:3px solid var(--ink)}
+.axis,.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:16px;align-items:center}
+.axis{padding:10px 0;font-size:14px;color:var(--mute)}
+.ticks{position:relative;height:1.4em}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+.row{padding:14px 0;border-top:1px solid var(--line)}
+.row b{font-weight:600;display:block;line-height:1.3}
+.row small{display:block;color:var(--mute);font-size:14px;line-height:1.35}
+.track{position:relative;height:22px}
+.seg{position:absolute;top:3px;height:16px}
+.seg.work{background:var(--plane)}
+.seg.rev{background:var(--ink)}
+.seg.dot{width:4px;background:var(--ink)}
+.merge{position:absolute;top:-3px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--y);border:2px solid var(--yink)}
+.key{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:18px;font-size:14px;color:var(--mute)}
+.key i{display:inline-block;width:22px;height:12px;vertical-align:-1px;margin-right:8px}
+.key i.m{width:16px;height:16px;border-radius:50%;background:var(--y);border:2px solid var(--yink);vertical-align:-3px}
+
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,4vw,64px)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(24px,3vw,48px)}
+.item{padding:20px 0 24px;border-top:1px solid var(--line)}
+.item p{margin-top:6px;color:var(--mute);font-size:16px}
+.plane .item{border-color:color-mix(in srgb,var(--ink) 25%,transparent)}
+.plane .item p,.plane .head p{color:var(--ink)}
+
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;border-top:3px solid var(--ink);padding-top:20px}
+.figs div{font-size:15px;line-height:1.35;color:var(--mute)}
+.figs b{display:block;font-size:clamp(44px,6vw,80px);font-weight:500;line-height:1;letter-spacing:-.03em;color:var(--ink);margin-bottom:10px}
+
+.result{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px)}
+.sum{display:grid;gap:10px;margin-top:28px;max-width:30em}
+.bar{display:grid;grid-template-columns:5em minmax(0,1fr) 2em;gap:12px;align-items:center;font-size:15px}
+.bar i{height:14px;background:var(--ink)}
+.bar.skip i{background:transparent;outline:2px solid var(--ink);outline-offset:-2px}
+.bar em{font-style:normal;text-align:right}
+.shots{display:grid;gap:24px}
+.shots img{width:100%;border:1px solid var(--line)}
+
+footer{font-size:15px;color:var(--mute);border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px}
+
+@media(max-width:900px){.hero,.head,.result{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.axis,.row{grid-template-columns:minmax(0,1fr);gap:8px}.axis>span:first-child{display:none}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap hero">
+  <div>
+    <h1>WP Zero Audit</h1>
+    <p class="lede">WordPress-плагін, який перевіряє чужий сайт ззовні, як анонімний відвідувач: HTTPS, заголовки безпеки, WordPress, поштові записи DNS і швидкість. Я зібрав його за один вечір як тимлід трьох AI-агентів.</p>
+    <div class="links"><a href="https://github.com/xand0dev/wp-zero-audit">Код на GitHub</a><a href="#evening">Як минув вечір</a></div>
+  </div>
+  <figure class="film">
+    <video src="reel.mp4" poster="reel.jpg" controls playsinline preload="metadata" aria-label="Відео про WP Zero Audit, 52 секунди, без голосу"></video>
+    <figcaption>52 секунди, без голосу. Інтерфейс у відео перемальований з адмінки плагіна, дані з реального аудиту.</figcaption>
+  </figure>
+</div></header>
+
+<section class="band plane"><div class="wrap">
+  <div class="head">
+    <h2>Навіщо це агенції</h2>
+    <p>Перед онбордингом клієнта агенції треба швидко зрозуміти стан його сайту, а доступу до адмінки ще немає. Плагін стоїть у WordPress самої агенції, робить кілька GET-запитів до сайту клієнта і віддає звіт pass, warn, fail або skipped з доказом для кожного рядка.</p>
+  </div>
+  <div class="grid3" id="cats"></div>
+</div></section>
+
+<section class="band" id="evening"><div class="wrap">
+  <div class="head">
+    <h2>Вечір за годинником</h2>
+    <p>Спершу я затвердив intent з межами безпеки, JSON-контракт і два ADR. Потім три агенти Claude Code працювали паралельно, кожен у своєму git worktree і тільки у своїх папках. Кожен PR проходив CI і рев'ю Codex, мерджив тільки я. Часи взяті з git і GitHub.</p>
+  </div>
+  <div class="tl">
+    <div class="axis"><span></span><div class="ticks" id="ticks"></div></div>
+    <div id="rows"></div>
+  </div>
+  <div class="key"><span><i style="background:var(--plane)"></i>агент пише код і тести</span><span><i style="background:var(--ink)"></i>PR відкритий: CI, рев'ю, правки</span><span><i class="m"></i>мій мердж</span></div>
+</div></section>
+
+<section class="band plane"><div class="wrap">
+  <div class="head">
+    <h2>Межі, які не обговорюються</h2>
+    <p>Форма, що ходить на довільний URL, легко стає інструментом атаки. Тому межі записані до першого рядка коду, зібрані в одному HTTP-клієнті й перевірені тестами та окремим скриптом у CI.</p>
+  </div>
+  <div class="grid3" id="bounds"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="head">
+    <h2>Що знайшли до мерджу</h2>
+    <p>Агенти писали тест першим, але помилки все одно були. Їх знайшли рев'ю і ручна перевірка, і кожну закрили тестом до того, як код потрапив у main.</p>
+  </div>
+  <div class="grid2" id="found"></div>
+</div></section>
+
+<section class="band plane"><div class="wrap result">
+  <div>
+    <h2>Перевірка на живому сайті</h2>
+    <p style="margin-top:20px">Тестовий WordPress-сайт, власник дозволив аудит. Звіт прийшов за 3,4 секунди: 6 GET-запитів до сайту з 20 дозволених і 4 запити DNS. PageSpeed іде окремим запитом і цього разу відповів 429, тому перевірка коректно стала skipped.</p>
+    <div class="sum" id="sum" aria-label="Підсумок аудиту: 18 перевірок"></div>
+  </div>
+  <div class="shots">
+    <figure><img src="report.jpg" alt="Звіт в адмінці: 8 pass, 5 warn, 4 fail, блок PageSpeed ще завантажується" loading="lazy"><figcaption>Звіт одразу після аудиту, PageSpeed ще завантажується.</figcaption></figure>
+    <figure><img src="wordpress.jpg" alt="Розділ WordPress: версія видна в трьох місцях, логін замаскований" loading="lazy"><figcaption>Логін видно тільки маскою: a***n.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="head"><h2>Що лишилось у репозиторії</h2><p>Стек: WordPress 6, PHP 8.1, REST, React на @wordpress/components, PHPUnit у wp-env, Jest, PHPCS з WordPress Coding Standards, GitHub Actions.</p></div>
+  <div class="figs" id="figs"></div>
+</div></section>
+
+<section class="band plane"><div class="wrap">
+  <div class="head"><h2>Обмеження</h2><p>Це прототип первинного огляду, а не пентест. Ось що він свідомо не робить або робить неточно.</p></div>
+  <div class="grid2" id="limits"></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <span>WP Zero Audit, грудень 2026</span>
+  <a href="https://github.com/xand0dev/wp-zero-audit">github.com/xand0dev/wp-zero-audit</a>
+</div></footer>
+
+<script>
+{
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const items = (id, list) => { document.getElementById(id).innerHTML = list.map(([t, d]) => `<div class="item"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join(''); };
+
+items('cats', [
+  ['HTTPS', 'Сертифікат, редірект з http на https, змішаний контент на головній.'],
+  ['Заголовки безпеки', 'HSTS, nosniff, захист від фреймів, Referrer-Policy, витік версій сервера.'],
+  ['WordPress', 'Видима версія, відкритий список користувачів, xmlrpc, старий jQuery. Сайт не на WordPress отримує skipped.'],
+  ['Пошта', 'SPF і DMARC з DNS. У звіті видно, які саме записи прочитано.'],
+  ['Швидкість', 'Вага HTML, скрипти, що блокують рендер, картинки без розмірів, PageSpeed для мобільних.'],
+  ['Доказ у кожному рядку', 'Статус завжди йде з тим, що плагін побачив: заголовок, код відповіді, запис DNS.'],
+]);
+
+// times from git and GitHub, 17.12.2026
+const t0 = 21 * 60 + 49, span = 23 * 60 + 10 - t0;
+const m = (hhmm) => { const [h, mi] = hhmm.split(':').map(Number); return h * 60 + mi - t0; };
+const pct = (x) => (x / span * 100).toFixed(2) + '%';
+document.getElementById('ticks').innerHTML = ['21:49', '22:10', '22:30', '22:50', '23:10'].map((t) => `<span style="left:${pct(m(t))}">${t}</span>`).join('');
+
+const rows = [
+  { t: 'Специфікація', d: 'intent, контракт, ADR', segs: [['dot', '21:49', '21:49']] },
+  { t: 'Адмінка', d: 'lane/ui, PR #1', segs: [['work', '21:50', '22:03'], ['rev', '22:03', '22:20']], merge: '22:20' },
+  { t: 'CI і якість', d: 'lane/ci, PR #2', segs: [['work', '21:50', '22:05'], ['rev', '22:05', '22:43']], merge: '22:43' },
+  { t: 'Перевірки і REST', d: 'lane/checks, PR #3', segs: [['work', '21:50', '22:22'], ['rev', '22:22', '23:00']], merge: '23:00' },
+  { t: 'Підказка в адмінці', d: 'lane/ui, PR #4', segs: [['work', '22:20', '22:27'], ['rev', '22:27', '22:49']], merge: '22:49' },
+  { t: 'Ручний аудит', d: 'живий сайт', segs: [['work', '23:00', '23:08']] },
+];
+document.getElementById('rows').innerHTML = rows.map((r) => {
+  const segs = r.segs.map(([k, a, b]) => `<span class="seg ${k}" style="left:${pct(m(a))};${k === 'dot' ? '' : 'width:' + pct(m(b) - m(a))}"></span>`).join('');
+  const mg = r.merge ? `<span class="merge" style="left:${pct(m(r.merge))}"></span>` : '';
+  return `<div class="row"><div><b>${esc(r.t)}</b><small>${esc(r.d)}${r.merge ? ', мердж о ' + esc(r.merge) : ''}</small></div><div class="track" aria-hidden="true">${segs}${mg}</div></div>`;
+}).join('');
+
+items('bounds', [
+  ['Тільки GET', 'До фіксованого списку шляхів. Жодних POST, логінів чи перебору на сайті клієнта.'],
+  ['Не більше 20 запитів', 'Кожен крок редіректу рахується. Пауза між запитами, таймаут, чесний User-Agent.'],
+  ['Захист від SSRF', 'Публічний IP перевіряється на кожному редіректі. localhost і 169.254.169.254 відхиляються.'],
+  ['Згода обов\'язкова', 'Без галочки кнопка неактивна, а сервер не робить жодного зовнішнього запиту.'],
+  ['Логіни під маскою', 'Імена користувачів одразу маскуються як a***n і ніде не зберігаються.'],
+  ['Ліміт часу', 'Аудит вкладається в 15 секунд. PageSpeed іде окремим запитом з таймаутом 25 секунд.'],
+]);
+
+items('found', [
+  ['Ручний аудит', '/xmlrpc.php відповідав редіректом 302 на головну, а звіт писав 200 OK. Тепер у звіті видно сам редірект.'],
+  ['Рев\'ю Codex', 'Згода рядком "true" проходила перевірку, PageSpeed ходив за редіректами, пароль з адреси міг потрапити у звіт, помилка сервера 500 давала pass.'],
+  ['Моє рішення', 'За редіректом на інший шлях іде тільки головна. Для решти шляхів дозволена лише зміна схеми чи хоста.'],
+  ['Тест на ліміт часу', 'Пауза могла вивести аудит за 15 секунд. Тепер відлік стартує до першого запиту DNS.'],
+]);
+
+const sum = [['pass', '', 8], ['warn', '', 5], ['fail', '', 4], ['skipped', 'skip', 1]];
+document.getElementById('sum').innerHTML = sum.map(([l, k, v]) => `<div class="bar ${k}"><span>${l}</span><i style="width:${(v / 8 * 100).toFixed(1)}%"></i><em>${v}</em></div>`).join('');
+
+document.getElementById('figs').innerHTML = [
+  ['219', 'тестів PHPUnit, мережа в тестах замокана'],
+  ['34', 'тести Jest для адмінки'],
+  ['4', 'PR, CI зелений на кожному'],
+  ['65', 'комітів у main, маленькими кроками'],
+].map(([v, l]) => `<div><b>${esc(v)}</b>${esc(l)}</div>`).join('');
+
+items('limits', [
+  ['Не пентест', 'Вразливі плагіни, слабкі паролі чи бекапи плагін не шукає. Так задумано, рішення записане в ADR 0001.'],
+  ['PageSpeed без ключа', 'Без API-ключа Google часто відповідає 429. Тоді перевірка стає skipped, як і сталося в демо.'],
+  ['DMARC на піддоменах', 'Домен для DMARC визначається без Public Suffix List, тому на спільному хостингу запис може належати хостеру.'],
+  ['Технічний борг', 'Дев\'ять пунктів записані в журнал: DNS rebinding, сайти тільки з IPv6, таймаут системного резолвера та інші.'],
+]);
+}
+</script>
+</body>
+</html>
