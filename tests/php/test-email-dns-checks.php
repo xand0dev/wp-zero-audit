@@ -107,6 +107,7 @@ class Test_Email_Dns_Checks extends WP_UnitTestCase {
 			},
 			new Budget( $clock, 15000 )
 		);
+
 		$home             = Result_Factory::response( 'https://' . $host . '/', 200 );
 		$context          = new Audit_Context( Target::from_input( $host ), $home, null, null, $this->dns );
 		$result           = Email_Dns_Checks::evaluate( $context );

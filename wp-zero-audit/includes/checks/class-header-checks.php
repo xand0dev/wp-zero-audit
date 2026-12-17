@@ -70,7 +70,7 @@ final class Header_Checks {
 		if ( null === $value ) {
 			return Check::result( $id, Check::FAIL, __( 'The HTTPS homepage has no Strict-Transport-Security header.', 'wp-zero-audit' ), $items, array( $home->final_url ), $advice );
 		}
-		$max_age = preg_match( '/max-age\s*=\s*"?(\d+)/i', $value, $m ) ? (int) $m[1] : 0;
+		$max_age  = preg_match( '/max-age\s*=\s*"?(\d+)/i', $value, $m ) ? (int) $m[1] : 0;
 		$min_days = intdiv( self::HSTS_MIN_MAX_AGE, DAY_IN_SECONDS );
 		if ( $max_age < self::HSTS_MIN_MAX_AGE ) {
 			return Check::result(
