@@ -1,0 +1,448 @@
+{
+  "schema_version": "1.0",
+  "target": {
+    "input_url": "https://northwind-bakery.example/",
+    "final_url": "https://www.northwind-bakery.example/",
+    "host": "www.northwind-bakery.example",
+    "dns_domain": "northwind-bakery.example"
+  },
+  "started_at": "2026-12-17T21:04:12Z",
+  "finished_at": "2026-12-17T21:04:19Z",
+  "duration_ms": 7840,
+  "budget_ms": 15000,
+  "is_wordpress": true,
+  "wordpress_signals": [
+    "meta generator: WordPress 6.4.2",
+    "/wp-content/ and /wp-includes/ in asset URLs",
+    "<link rel=\"https://api.w.org/\"> in <head>"
+  ],
+  "requests": {
+    "target": 8,
+    "target_limit": 20,
+    "dns": 2,
+    "user_agent": "WP-Zero-Audit/0.1"
+  },
+  "checks": [
+    {
+      "id": "https.available",
+      "category": "https",
+      "title": "Site is served over HTTPS",
+      "status": "pass",
+      "severity": "high",
+      "evidence": {
+        "summary": "The homepage answered 200 over HTTPS with a valid certificate.",
+        "items": [
+          {
+            "label": "Final URL",
+            "value": "https://www.northwind-bakery.example/"
+          },
+          {
+            "label": "Redirect chain",
+            "value": "https://northwind-bakery.example/ → 301 → https://www.northwind-bakery.example/"
+          },
+          {
+            "label": "HTTP status",
+            "value": "200"
+          }
+        ],
+        "sources": [
+          "https://northwind-bakery.example/",
+          "https://www.northwind-bakery.example/"
+        ]
+      },
+      "recommendation": null
+    },
+    {
+      "id": "https.redirect",
+      "category": "https",
+      "title": "HTTP redirects to HTTPS",
+      "status": "pass",
+      "severity": "high",
+      "evidence": {
+        "summary": "http:// answers with a permanent redirect to https://.",
+        "items": [
+          {
+            "label": "Request",
+            "value": "GET http://northwind-bakery.example/"
+          },
+          {
+            "label": "Response",
+            "value": "301 Moved Permanently"
+          },
+          {
+            "label": "Location",
+            "value": "https://www.northwind-bakery.example/"
+          }
+        ],
+        "sources": [
+          "http://northwind-bakery.example/"
+        ]
+      },
+      "recommendation": null
+    },
+    {
+      "id": "https.mixed_content",
+      "category": "https",
+      "title": "No mixed content on the homepage",
+      "status": "warn",
+      "severity": "medium",
+      "evidence": {
+        "summary": "2 resources on the HTTPS homepage are loaded over plain http://.",
+        "items": [
+          {
+            "label": "<img src>",
+            "value": "http://www.northwind-bakery.example/wp-content/uploads/2021/03/hero-croissants.jpg"
+          },
+          {
+            "label": "<link href>",
+            "value": "http://fonts.googleapis.com/css?family=Lato:400,700"
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/"
+        ]
+      },
+      "recommendation": "Change these URLs to https:// (for content in the database, a search-replace of http://www.northwind-bakery.example). Browsers block or flag mixed content and it weakens HTTPS."
+    },
+    {
+      "id": "headers.hsts",
+      "category": "headers",
+      "title": "Strict-Transport-Security is set",
+      "status": "fail",
+      "severity": "medium",
+      "evidence": {
+        "summary": "The HTTPS homepage has no Strict-Transport-Security header.",
+        "items": [
+          {
+            "label": "Strict-Transport-Security",
+            "value": "(missing)"
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/"
+        ]
+      },
+      "recommendation": "Send 'Strict-Transport-Security: max-age=31536000; includeSubDomains' from the web server or CDN once every subdomain works over HTTPS."
+    },
+    {
+      "id": "headers.content_type_options",
+      "category": "headers",
+      "title": "X-Content-Type-Options is nosniff",
+      "status": "pass",
+      "severity": "low",
+      "evidence": {
+        "summary": "Header is present with the expected value.",
+        "items": [
+          {
+            "label": "X-Content-Type-Options",
+            "value": "nosniff"
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/"
+        ]
+      },
+      "recommendation": null
+    },
+    {
+      "id": "headers.frame_options",
+      "category": "headers",
+      "title": "Clickjacking protection (X-Frame-Options or CSP frame-ancestors)",
+      "status": "pass",
+      "severity": "medium",
+      "evidence": {
+        "summary": "X-Frame-Options restricts framing to the same origin; no CSP frame-ancestors.",
+        "items": [
+          {
+            "label": "X-Frame-Options",
+            "value": "SAMEORIGIN"
+          },
+          {
+            "label": "Content-Security-Policy",
+            "value": "(missing)"
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/"
+        ]
+      },
+      "recommendation": null
+    },
+    {
+      "id": "headers.referrer_policy",
+      "category": "headers",
+      "title": "Referrer-Policy is set",
+      "status": "warn",
+      "severity": "low",
+      "evidence": {
+        "summary": "No Referrer-Policy header; browsers fall back to their default policy.",
+        "items": [
+          {
+            "label": "Referrer-Policy",
+            "value": "(missing)"
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/"
+        ]
+      },
+      "recommendation": "Send 'Referrer-Policy: strict-origin-when-cross-origin' so full URLs are not leaked to other sites."
+    },
+    {
+      "id": "headers.server_disclosure",
+      "category": "headers",
+      "title": "Server software versions are not disclosed",
+      "status": "fail",
+      "severity": "low",
+      "evidence": {
+        "summary": "Response headers reveal the web server and PHP versions.",
+        "items": [
+          {
+            "label": "Server",
+            "value": "Apache/2.4.41 (Ubuntu)"
+          },
+          {
+            "label": "X-Powered-By",
+            "value": "PHP/7.4.3"
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/"
+        ]
+      },
+      "recommendation": "Set 'ServerTokens Prod' in Apache and 'expose_php = Off' in php.ini. PHP 7.4 is end-of-life: plan an upgrade to PHP 8.1+."
+    },
+    {
+      "id": "wordpress.version_disclosure",
+      "category": "wordpress",
+      "title": "WordPress version is not disclosed",
+      "status": "warn",
+      "severity": "medium",
+      "evidence": {
+        "summary": "WordPress 6.4.2 is visible in 3 public places.",
+        "items": [
+          {
+            "label": "<meta name=\"generator\">",
+            "value": "WordPress 6.4.2"
+          },
+          {
+            "label": "/feed/ <generator>",
+            "value": "https://wordpress.org/?v=6.4.2"
+          },
+          {
+            "label": "/readme.html",
+            "value": "200 OK (file is public)"
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/",
+          "https://www.northwind-bakery.example/feed/",
+          "https://www.northwind-bakery.example/readme.html"
+        ]
+      },
+      "recommendation": "Keep WordPress core on the latest release, delete readme.html, and remove the generator tag (remove_action('wp_head', 'wp_generator') and the 'the_generator' filter)."
+    },
+    {
+      "id": "wordpress.user_enumeration",
+      "category": "wordpress",
+      "title": "User list is not public via REST API",
+      "status": "fail",
+      "severity": "high",
+      "evidence": {
+        "summary": "/wp-json/wp/v2/users lists 3 users to anonymous visitors. Slugs are masked in this report.",
+        "items": [
+          {
+            "label": "Users exposed",
+            "value": "3"
+          },
+          {
+            "label": "Slugs (masked)",
+            "value": "a***n, e***r, j***e"
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/wp-json/wp/v2/users"
+        ]
+      },
+      "recommendation": "Restrict the users endpoint to logged-in users (rest_endpoints filter or a security plugin) and make sure author archives do not reveal login names. Use strong passwords and 2FA for all admins."
+    },
+    {
+      "id": "wordpress.xmlrpc",
+      "category": "wordpress",
+      "title": "XML-RPC endpoint is disabled",
+      "status": "warn",
+      "severity": "medium",
+      "evidence": {
+        "summary": "/xmlrpc.php is reachable and accepts POST requests (checked with GET only).",
+        "items": [
+          {
+            "label": "Response",
+            "value": "405 Method Not Allowed"
+          },
+          {
+            "label": "Body",
+            "value": "XML-RPC server accepts POST requests only."
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/xmlrpc.php"
+        ]
+      },
+      "recommendation": "If Jetpack or the mobile app are not used, block /xmlrpc.php at the web server or with the 'xmlrpc_enabled' filter. It is a common target for password brute force."
+    },
+    {
+      "id": "wordpress.jquery_version",
+      "category": "wordpress",
+      "title": "jQuery is up to date",
+      "status": "pass",
+      "severity": "medium",
+      "evidence": {
+        "summary": "The bundled jQuery 3.7.1 is loaded.",
+        "items": [
+          {
+            "label": "Script",
+            "value": "/wp-includes/js/jquery/jquery.min.js?ver=3.7.1"
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/"
+        ]
+      },
+      "recommendation": null
+    },
+    {
+      "id": "email_dns.spf",
+      "category": "email_dns",
+      "title": "SPF record is published",
+      "status": "pass",
+      "severity": "medium",
+      "evidence": {
+        "summary": "One SPF record found for northwind-bakery.example (soft fail ~all).",
+        "items": [
+          {
+            "label": "TXT northwind-bakery.example",
+            "value": "v=spf1 include:_spf.google.com ~all"
+          }
+        ],
+        "sources": [
+          "northwind-bakery.example (TXT)"
+        ]
+      },
+      "recommendation": null
+    },
+    {
+      "id": "email_dns.dmarc",
+      "category": "email_dns",
+      "title": "DMARC record is published",
+      "status": "fail",
+      "severity": "medium",
+      "evidence": {
+        "summary": "No DMARC record at _dmarc.northwind-bakery.example.",
+        "items": [
+          {
+            "label": "TXT _dmarc.northwind-bakery.example",
+            "value": "(no record)"
+          }
+        ],
+        "sources": [
+          "_dmarc.northwind-bakery.example (TXT)"
+        ]
+      },
+      "recommendation": "Publish 'v=DMARC1; p=none; rua=mailto:dmarc@northwind-bakery.example', review reports for 2–4 weeks, then move to p=quarantine."
+    },
+    {
+      "id": "performance.html_weight",
+      "category": "performance",
+      "title": "Homepage HTML size",
+      "status": "pass",
+      "severity": "low",
+      "evidence": {
+        "summary": "Homepage HTML is 84 KB (threshold for warn: 200 KB).",
+        "items": [
+          {
+            "label": "HTML size",
+            "value": "86 213 bytes"
+          },
+          {
+            "label": "Content-Encoding",
+            "value": "gzip"
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/"
+        ]
+      },
+      "recommendation": null
+    },
+    {
+      "id": "performance.render_blocking_scripts",
+      "category": "performance",
+      "title": "Scripts in <head> use defer or async",
+      "status": "warn",
+      "severity": "medium",
+      "evidence": {
+        "summary": "4 of 6 scripts in <head> have neither defer nor async.",
+        "items": [
+          {
+            "label": "Script",
+            "value": "/wp-includes/js/jquery/jquery.min.js?ver=3.7.1"
+          },
+          {
+            "label": "Script",
+            "value": "/wp-includes/js/jquery/jquery-migrate.min.js?ver=3.4.1"
+          },
+          {
+            "label": "Script",
+            "value": "/wp-content/plugins/slider-lite/js/slider.js?ver=2.1.0"
+          },
+          {
+            "label": "Script",
+            "value": "/wp-content/themes/northwind/js/main.js?ver=1.0.3"
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/"
+        ]
+      },
+      "recommendation": "Load these scripts with 'defer' (WordPress 6.3+: the 'strategy' argument of wp_register_script) or move them to the footer."
+    },
+    {
+      "id": "performance.image_dimensions",
+      "category": "performance",
+      "title": "Images have width and height",
+      "status": "warn",
+      "severity": "low",
+      "evidence": {
+        "summary": "6 of 14 <img> tags on the homepage have no width/height, which causes layout shift.",
+        "items": [
+          {
+            "label": "Images without size",
+            "value": "6 of 14"
+          },
+          {
+            "label": "Example",
+            "value": "/wp-content/uploads/2021/03/hero-croissants.jpg"
+          },
+          {
+            "label": "Example",
+            "value": "/wp-content/themes/northwind/img/logo.png"
+          }
+        ],
+        "sources": [
+          "https://www.northwind-bakery.example/"
+        ]
+      },
+      "recommendation": "Add width and height attributes (or CSS aspect-ratio) to images, especially the hero image and logo."
+    }
+  ],
+  "pending_checks": [
+    "performance.pagespeed_mobile"
+  ],
+  "summary": {
+    "total": 17,
+    "pass": 7,
+    "warn": 6,
+    "fail": 4,
+    "skipped": 0
+  }
+}

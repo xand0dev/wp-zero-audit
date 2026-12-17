@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wpzero:contracts:pagespeed-result:1.0",
+  "title": "WP Zero Audit: PageSpeed result",
+  "description": "Response of POST /wpzero/v1/audit/pagespeed (R5b). Contains exactly one check, performance.pagespeed_mobile, which the UI merges into the report from POST /wpzero/v1/audit. The check carries metrics (performance_score 0-100, lcp_ms, cls, tbt_ms, page_weight_bytes); metrics is null when the check is skipped. Rate limit (429) or timeout gives status skipped, not an HTTP error. Changing this file requires the team lead's approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "target",
+    "started_at",
+    "finished_at",
+    "duration_ms",
+    "budget_ms",
+    "requests",
+    "checks"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "target": {
+      "$ref": "urn:wpzero:contracts:audit-result:1.0#/$defs/target",
+      "description": "Built from the request url only (the endpoint is stateless and never requests the target): host is the input host; final_url is the URL PageSpeed reports it measured (lighthouseResult.finalDisplayedUrl) or null when the API gave no result."
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "budget_ms": {
+      "const": 25000,
+      "description": "Timeout of the single request to the PageSpeed Insights API (boundary B9)."
+    },
+    "requests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pagespeed", "target"],
+      "properties": {
+        "pagespeed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "target": {
+          "const": 0,
+          "description": "This endpoint never requests the target itself; Google fetches it."
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "allOf": [
+          { "$ref": "urn:wpzero:contracts:audit-result:1.0#/$defs/check" },
+          {
+            "type": "object",
+            "properties": {
+              "id": { "const": "performance.pagespeed_mobile" },
+              "category": { "const": "performance" }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

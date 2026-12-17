@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wpzero:contracts:audit-result:1.0",
+  "title": "WP Zero Audit: audit report",
+  "description": "Response of POST /wpzero/v1/audit (fast checks R1-R4 and R5a). The same shape is the full report after the UI merges the result of POST /wpzero/v1/audit/pagespeed into it: the PageSpeed check is appended to checks, its id is removed from pending_checks and summary is recomputed. Changing this file requires the team lead's approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "target",
+    "started_at",
+    "finished_at",
+    "duration_ms",
+    "budget_ms",
+    "is_wordpress",
+    "wordpress_signals",
+    "requests",
+    "checks",
+    "pending_checks",
+    "summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "target": {
+      "$ref": "#/$defs/target"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC, ISO 8601."
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "budget_ms": {
+      "const": 15000,
+      "description": "Time budget of POST /audit (boundary B9). Checks that did not fit get status skipped."
+    },
+    "is_wordpress": {
+      "type": "boolean",
+      "description": "Detected only from responses already fetched; no extra probe requests."
+    },
+    "wordpress_signals": {
+      "type": "array",
+      "description": "Why is_wordpress was decided, e.g. 'meta generator', '/wp-content/ in asset URLs'. Empty if not WordPress.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "maxItems": 10
+    },
+    "requests": {
+      "$ref": "#/$defs/audit_requests"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      },
+      "maxItems": 50
+    },
+    "pending_checks": {
+      "type": "array",
+      "description": "Check ids that will arrive from another endpoint. POST /audit returns [\"performance.pagespeed_mobile\"]; the merged full report has [].",
+      "items": {
+        "$ref": "#/$defs/check_id"
+      },
+      "uniqueItems": true
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    }
+  },
+  "$defs": {
+    "category": {
+      "enum": ["https", "headers", "wordpress", "email_dns", "performance"]
+    },
+    "status": {
+      "description": "The result of the check. Only status decides the colour in the UI: pass = green, warn = amber, fail = red, skipped = grey.",
+      "enum": ["pass", "warn", "fail", "skipped"]
+    },
+    "severity": {
+      "description": "How important the check is, NOT its result. Fixed per check id (a check may raise it when the evidence is worse, e.g. a very old jQuery). Present for every status; the UI uses it for sorting and labels, never for colour.",
+      "enum": ["low", "medium", "high", "critical"]
+    },
+    "check_id": {
+      "description": "Stable catalogue of check ids shared by lane/checks and lane/ui. Format: <category>.<name>.",
+      "enum": [
+        "https.available",
+        "https.redirect",
+        "https.mixed_content",
+        "headers.hsts",
+        "headers.content_type_options",
+        "headers.frame_options",
+        "headers.referrer_policy",
+        "headers.server_disclosure",
+        "wordpress.version_disclosure",
+        "wordpress.user_enumeration",
+        "wordpress.xmlrpc",
+        "wordpress.jquery_version",
+        "email_dns.spf",
+        "email_dns.dmarc",
+        "performance.html_weight",
+        "performance.render_blocking_scripts",
+        "performance.image_dimensions",
+        "performance.pagespeed_mobile"
+      ]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input_url", "final_url", "host", "dns_domain"],
+      "properties": {
+        "input_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://",
+          "maxLength": 2048,
+          "description": "URL as entered by the user after sanitising (scheme added if missing)."
+        },
+        "final_url": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "pattern": "^https?://",
+          "maxLength": 2048,
+          "description": "URL of the homepage after redirects; null if the site did not answer."
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253
+        },
+        "dns_domain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "description": "Domain used for SPF/DMARC: host without www., or its last two labels as a fallback."
+        }
+      }
+    },
+    "audit_requests": {
+      "type": "object",
+      "description": "Outgoing requests made by POST /audit (boundary B3).",
+      "additionalProperties": false,
+      "required": ["target", "target_limit", "dns", "user_agent"],
+      "properties": {
+        "target": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "HTTP GET requests to the target, every redirect hop counted."
+        },
+        "target_limit": {
+          "const": 20
+        },
+        "dns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "dns_get_record TXT lookups for SPF/DMARC only: host and _dmarc.host, plus the same two on the last-two-labels fallback. Host resolution for the B8 public-IP check is not counted here."
+        },
+        "user_agent": {
+          "const": "WP-Zero-Audit/0.1"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "description": "What was observed. Never contains full WordPress usernames (only a count and masked slugs such as a***n), secrets or API keys.",
+      "additionalProperties": false,
+      "required": ["summary", "items", "sources"],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "One sentence; for skipped it says why the check was skipped."
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "value"],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "value": {
+                "type": "string",
+                "maxLength": 1000
+              }
+            }
+          }
+        },
+        "sources": {
+          "type": "array",
+          "description": "URLs or DNS names that were read to get this evidence.",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        }
+      }
+    },
+    "check": {
+      "description": "One check result. Every check has all of: id, category, title, status, severity, evidence, recommendation. metrics is allowed only on performance.pagespeed_mobile.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "category",
+        "title",
+        "status",
+        "severity",
+        "evidence",
+        "recommendation"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/check_id"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "recommendation": {
+          "type": ["string", "null"],
+          "maxLength": 1000,
+          "description": "What to do. A non-empty string when status is warn or fail; null when status is pass or skipped (enforced by if/then/else below)."
+        },
+        "metrics": {
+          "$ref": "#/$defs/pagespeed_metrics"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "status": { "enum": ["warn", "fail"] } }
+          },
+          "then": {
+            "properties": { "recommendation": { "type": "string", "minLength": 1 } }
+          },
+          "else": {
+            "properties": { "recommendation": { "type": "null" } }
+          }
+        },
+        {
+          "if": { "properties": { "id": { "const": "performance.pagespeed_mobile" } } },
+          "then": { "properties": { "metrics": true }, "required": ["metrics"] },
+          "else": { "not": { "properties": { "metrics": true }, "required": ["metrics"] } }
+        },
+        {
+          "if": { "properties": { "category": { "const": "https" } } },
+          "then": { "properties": { "id": { "type": "string", "pattern": "^https\\." } } }
+        },
+        {
+          "if": { "properties": { "category": { "const": "headers" } } },
+          "then": { "properties": { "id": { "type": "string", "pattern": "^headers\\." } } }
+        },
+        {
+          "if": { "properties": { "category": { "const": "wordpress" } } },
+          "then": { "properties": { "id": { "type": "string", "pattern": "^wordpress\\." } } }
+        },
+        {
+          "if": { "properties": { "category": { "const": "email_dns" } } },
+          "then": { "properties": { "id": { "type": "string", "pattern": "^email_dns\\." } } }
+        },
+        {
+          "if": { "properties": { "category": { "const": "performance" } } },
+          "then": { "properties": { "id": { "type": "string", "pattern": "^performance\\." } } }
+        }
+      ]
+    },
+    "pagespeed_metrics": {
+      "description": "Lab data from PageSpeed Insights (Lighthouse, mobile). null when the check is skipped (rate limit, timeout, API error). Status rule: performance_score >= 90 pass, 50-89 warn, < 50 fail.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["performance_score", "lcp_ms", "cls", "tbt_ms", "page_weight_bytes"],
+      "properties": {
+        "performance_score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "lighthouseResult.categories.performance.score * 100, rounded."
+        },
+        "lcp_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Largest Contentful Paint (audits.largest-contentful-paint.numericValue)."
+        },
+        "cls": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Cumulative Layout Shift (audits.cumulative-layout-shift.numericValue)."
+        },
+        "tbt_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total Blocking Time (audits.total-blocking-time.numericValue)."
+        },
+        "page_weight_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total transfer size of the page (audits.total-byte-weight.numericValue)."
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "description": "Counts over checks[]; total = pass + warn + fail + skipped = checks.length. Pending checks are not counted.",
+      "additionalProperties": false,
+      "required": ["total", "pass", "warn", "fail", "skipped"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "pass": { "type": "integer", "minimum": 0 },
+        "warn": { "type": "integer", "minimum": 0 },
+        "fail": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

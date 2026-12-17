@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "target": {
+    "input_url": "https://northwind-bakery.example/",
+    "final_url": null,
+    "host": "northwind-bakery.example",
+    "dns_domain": "northwind-bakery.example"
+  },
+  "started_at": "2026-12-17T21:04:20Z",
+  "finished_at": "2026-12-17T21:04:21Z",
+  "duration_ms": 640,
+  "budget_ms": 25000,
+  "requests": {
+    "pagespeed": 1,
+    "target": 0
+  },
+  "checks": [
+    {
+      "id": "performance.pagespeed_mobile",
+      "category": "performance",
+      "title": "PageSpeed Insights (mobile)",
+      "status": "skipped",
+      "severity": "medium",
+      "evidence": {
+        "summary": "PageSpeed Insights API answered 429 (rate limit for keyless requests). Try again in a few minutes.",
+        "items": [
+          {
+            "label": "API response",
+            "value": "429 Too Many Requests"
+          }
+        ],
+        "sources": [
+          "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fnorthwind-bakery.example%2F&strategy=mobile"
+        ]
+      },
+      "recommendation": null,
+      "metrics": null
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "target": {
+    "input_url": "https://northwind-bakery.example/",
+    "final_url": "https://www.northwind-bakery.example/",
+    "host": "northwind-bakery.example",
+    "dns_domain": "northwind-bakery.example"
+  },
+  "started_at": "2026-12-17T21:04:20Z",
+  "finished_at": "2026-12-17T21:04:38Z",
+  "duration_ms": 18420,
+  "budget_ms": 25000,
+  "requests": {
+    "pagespeed": 1,
+    "target": 0
+  },
+  "checks": [
+    {
+      "id": "performance.pagespeed_mobile",
+      "category": "performance",
+      "title": "PageSpeed Insights (mobile)",
+      "status": "warn",
+      "severity": "medium",
+      "evidence": {
+        "summary": "Mobile performance score is 58/100 (pass >= 90, warn 50-89, fail < 50).",
+        "items": [
+          {
+            "label": "Performance score",
+            "value": "58"
+          },
+          {
+            "label": "Largest Contentful Paint",
+            "value": "4.1 s"
+          },
+          {
+            "label": "Cumulative Layout Shift",
+            "value": "0.12"
+          },
+          {
+            "label": "Total Blocking Time",
+            "value": "610 ms"
+          },
+          {
+            "label": "Page weight",
+            "value": "2.7 MB"
+          }
+        ],
+        "sources": [
+          "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fnorthwind-bakery.example%2F&strategy=mobile"
+        ]
+      },
+      "recommendation": "Start with the largest wins: compress and resize the hero image (LCP), defer render-blocking scripts (TBT), and set image dimensions (CLS).",
+      "metrics": {
+        "performance_score": 58,
+        "lcp_ms": 4120,
+        "cls": 0.12,
+        "tbt_ms": 610,
+        "page_weight_bytes": 2834612
+      }
+    }
+  ]
+}

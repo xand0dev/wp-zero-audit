@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wpzero:contracts:audit-request:1.0",
+  "title": "WP Zero Audit: request body",
+  "description": "JSON body of POST /wpzero/v1/audit and POST /wpzero/v1/audit/pagespeed. Both endpoints also need the X-WP-Nonce header (wp_rest) and the manage_options capability. The server re-validates url against boundary B8 (public http/https target only) on every call.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["url", "consent"],
+  "properties": {
+    "url": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "description": "Target URL. A missing scheme is treated as https://."
+    },
+    "consent": {
+      "const": true,
+      "description": "The 'I own this site or have permission to audit it' checkbox (boundary B5)."
+    }
+  }
+}
