@@ -27,6 +27,12 @@ jobs:
       - name: Check passive-audit boundaries
         run: scripts/check-boundaries.sh
 
+      - name: Test the boundary check
+        run: scripts/tests/check-boundaries.test.sh
+
+      - name: ShellCheck scripts
+        run: shellcheck scripts/*.sh scripts/tests/*.sh
+
       - uses: actions/setup-node@v5
         with:
           node-version: 26
