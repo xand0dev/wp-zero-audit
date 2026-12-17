@@ -110,6 +110,23 @@ describe( 'Report', () => {
 		);
 	} );
 
+	it( 'shows PageSpeed evidence items that metrics do not cover, once', () => {
+		const check = JSON.parse( JSON.stringify( pagespeedOk.checks[ 0 ] ) );
+		check.evidence.items.push(
+			{ label: 'Strategy', value: 'mobile' },
+			{ label: 'Lighthouse version', value: '12.1.0' }
+		);
+		render( <CheckItem check={ check } /> );
+
+		expect( screen.getByText( 'Strategy' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'mobile' ) ).toBeInTheDocument();
+		expect( screen.getByText( '12.1.0' ) ).toBeInTheDocument();
+		// Items duplicating metrics are not repeated outside the metrics block.
+		expect( screen.getAllByText( '4.1 s' ) ).toHaveLength( 1 );
+		expect( screen.getAllByText( 'Performance score' ) ).toHaveLength( 1 );
+		expect( screen.getAllByText( 'Page weight' ) ).toHaveLength( 1 );
+	} );
+
 	it( 'shows PageSpeed metrics after a successful merge', () => {
 		render(
 			<Report report={ mergePagespeed( auditResponse, pagespeedOk ) } />

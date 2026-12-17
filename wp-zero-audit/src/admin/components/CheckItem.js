@@ -1,6 +1,6 @@
 import { Card, CardBody } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import PagespeedMetrics from './PagespeedMetrics.js';
+import PagespeedMetrics, { METRIC_ITEM_LABELS } from './PagespeedMetrics.js';
 
 // Colour depends on status only; severity is a neutral text label.
 const STATUS = {
@@ -30,6 +30,10 @@ export default function CheckItem( { check } ) {
 	const { label, bg, fg } = statusStyle( check.status );
 	const { evidence } = check;
 	const hasMetrics = Boolean( check.metrics );
+	// With metrics, hide only the items that repeat them; other evidence still shows.
+	const items = ( evidence.items || [] ).filter(
+		( item ) => ! hasMetrics || ! METRIC_ITEM_LABELS.includes( item.label )
+	);
 
 	return (
 		<Card size="small" style={ { marginBottom: 8 } }>
@@ -61,9 +65,9 @@ export default function CheckItem( { check } ) {
 				</div>
 				<p>{ evidence.summary }</p>
 				{ hasMetrics && <PagespeedMetrics metrics={ check.metrics } /> }
-				{ ! hasMetrics && evidence.items?.length > 0 && (
+				{ items.length > 0 && (
 					<dl>
-						{ evidence.items.map( ( item, i ) => (
+						{ items.map( ( item, i ) => (
 							<div key={ i }>
 								<dt style={ { fontWeight: 600 } }>
 									{ item.label }

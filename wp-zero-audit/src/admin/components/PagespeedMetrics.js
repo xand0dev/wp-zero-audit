@@ -1,5 +1,17 @@
 import { __ } from '@wordpress/i18n';
 
+/**
+ * Evidence item labels the server uses for the numbers shown in the metrics block
+ * (see contracts/fixtures/sample-pagespeed.json). Not translated: they are matched against server text.
+ */
+export const METRIC_ITEM_LABELS = [
+	'Performance score',
+	'Largest Contentful Paint',
+	'Cumulative Layout Shift',
+	'Total Blocking Time',
+	'Page weight',
+];
+
 const seconds = ( ms ) => `${ ( ms / 1000 ).toFixed( 1 ) } s`;
 const megabytes = ( bytes ) => `${ ( bytes / 1048576 ).toFixed( 1 ) } MB`;
 
