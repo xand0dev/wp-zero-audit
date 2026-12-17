@@ -35,6 +35,11 @@ final class Http_Client {
 	);
 
 	/**
+	 * "scheme://" or "//" followed by an authority with user info ("user:pass@"). Group 1 keeps the prefix.
+	 */
+	private const USERINFO_PATTERN = '#^((?:[a-z][a-z0-9+.\-]*:)?//)[^/?\#]*@#i';
+
+	/**
 	 * Paths the audit may request (B1). Redirect targets are not limited to these.
 	 */
 	public const ALLOWED_PATHS = array(
@@ -133,7 +138,8 @@ final class Http_Client {
 			$redirects[] = array(
 				'url'      => $current,
 				'status'   => $hop['status'],
-				'location' => is_wp_error( $next ) ? $location : $next,
+				// A refused Location may carry user:pass@; only a redacted copy leaves this class.
+				'location' => is_wp_error( $next ) ? self::redact_location( $location, $current ) : $next,
 			);
 			if ( is_wp_error( $next ) ) {
 				return new Http_Result( $url, $current, $hop['status'], $hop['headers'], $hop['body'], $redirects, $next );
@@ -223,6 +229,14 @@ final class Http_Client {
 	 * @return string|WP_Error Absolute URL without fragment.
 	 */
 	private function resolve_location( string $location, string $base ) {
+		// make_absolute_url() silently drops user:pass@ from "//user:pass@host/", so look at the raw value first.
+		if ( preg_match( self::USERINFO_PATTERN, trim( $location ) ) ) {
+			return new WP_Error(
+				'wpzero_redirect_refused',
+				__( 'The site redirected to a URL that is not a public http(s) address on a standard port.', 'wp-zero-audit' )
+			);
+		}
+
 		$absolute = WP_Http::make_absolute_url( trim( $location ), $base );
 		$absolute = (string) preg_replace( '/#.*$/', '', $absolute );
 		$parts    = wp_parse_url( $absolute );
@@ -241,6 +255,21 @@ final class Http_Client {
 		}
 
 		return $absolute;
+	}
+
+	/**
+	 * Location of a refused redirect for the report: user:pass@ replaced with ***@, scheme-relative URLs
+	 * completed with the scheme of the hop. Never resolved against the base, so nothing is guessed.
+	 *
+	 * @param string $location Raw Location header.
+	 * @param string $base     URL that answered with it.
+	 */
+	private static function redact_location( string $location, string $base ): string {
+		$location = (string) preg_replace( self::USERINFO_PATTERN, '$1***@', trim( $location ) );
+		if ( str_starts_with( $location, '//' ) ) {
+			$location = (string) wp_parse_url( $base, PHP_URL_SCHEME ) . ':' . $location;
+		}
+		return $location;
 	}
 
 	/**

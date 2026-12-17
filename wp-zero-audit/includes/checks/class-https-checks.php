@@ -228,11 +228,12 @@ final class Https_Checks {
 		if ( ! $result->redirects ) {
 			return array();
 		}
-		$chain = '';
+		// Each hop's Location (redacted by Http_Client if refused), so a refused last hop shows where it pointed.
+		$chain = $result->redirects[0]['url'];
 		foreach ( $result->redirects as $hop ) {
-			$chain .= $hop['url'] . ' → ' . $hop['status'] . ' → ';
+			$chain .= ' → ' . $hop['status'] . ' → ' . $hop['location'];
 		}
-		return array( array( __( 'Redirect chain', 'wp-zero-audit' ), $chain . $result->final_url ) );
+		return array( array( __( 'Redirect chain', 'wp-zero-audit' ), $chain ) );
 	}
 
 	/**

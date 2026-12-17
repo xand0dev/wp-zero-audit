@@ -233,6 +233,32 @@ class Test_Boundaries extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A refused redirect with user:pass in Location never brings the password into the response.
+	 */
+	public function test_refused_redirect_with_credentials_is_redacted(): void {
+		$this->http->redirect( 'http://evil.example/', 'https://admin:s3cr3t-pa55@evil.example/' )
+			->redirect( 'https://evil.example/', '//root:hunter2-pw@evil.example/wp-admin/', 302 );
+
+		$response = $this->post(
+			'/wpzero/v1/audit',
+			array(
+				'url'     => 'evil.example',
+				'consent' => true,
+			)
+		);
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array(), Contract_Validator::errors( $response->get_data(), Contract_Validator::AUDIT_RESULT ) );
+		$json = (string) wp_json_encode( rest_get_server()->response_to_data( $response, false ), JSON_UNESCAPED_SLASHES );
+
+		foreach ( array( 's3cr3t-pa55', 'hunter2-pw', 'admin:', 'root:' ) as $secret ) {
+			$this->assertStringNotContainsString( $secret, $json );
+		}
+		$this->assertStringContainsString( 'https://***@evil.example/', $json );
+		$this->assertStringContainsString( 'https://***@evil.example/wp-admin/', $json );
+		$this->assertSame( array( 'http://evil.example/', 'https://evil.example/' ), $this->http->urls() );
+	}
+
+	/**
 	 * The 15 s budget starts before the first B8 lookup of /audit: a slow pre-check leaves less time for requests (B9).
 	 */
 	public function test_budget_includes_the_initial_b8_lookup(): void {
