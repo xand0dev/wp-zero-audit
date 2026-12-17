@@ -104,10 +104,40 @@ final class Rest_Controller {
 				'description'       => __( 'The "I own this site or have permission to audit it" checkbox.', 'wp-zero-audit' ),
 				'type'              => 'boolean',
 				'required'          => true,
-				'validate_callback' => 'rest_validate_request_arg',
-				'sanitize_callback' => 'rest_sanitize_request_arg',
+				'validate_callback' => array( self::class, 'validate_consent' ),
+				'sanitize_callback' => array( self::class, 'sanitize_consent' ),
 			),
 		);
+	}
+
+	/**
+	 * Accepts only a real JSON boolean. Core's boolean validation would also accept "true", 1 and "1" (B5).
+	 *
+	 * @param mixed  $value Raw value.
+	 * @param mixed  $request Request (unused).
+	 * @param string $param Parameter name.
+	 * @return true|WP_Error
+	 */
+	public static function validate_consent( $value, $request, string $param ) {
+		unset( $request );
+		if ( is_bool( $value ) ) {
+			return true;
+		}
+		return new WP_Error(
+			'rest_invalid_type',
+			/* translators: %s: parameter name. */
+			sprintf( __( '%s must be the JSON value true.', 'wp-zero-audit' ), $param ),
+			array( 'param' => $param )
+		);
+	}
+
+	/**
+	 * Keeps the boolean as is: no coercion of strings or numbers to true.
+	 *
+	 * @param mixed $value Validated value.
+	 */
+	public static function sanitize_consent( $value ): bool {
+		return true === $value;
 	}
 
 	/**

@@ -215,6 +215,68 @@ class Test_Rest_Audit extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Values that WordPress would coerce to true for a plain boolean arg, on both routes.
+	 *
+	 * @return array<string, array{mixed, string}>
+	 */
+	public function loose_consent_values(): array {
+		$cases = array();
+		foreach ( array( self::ROUTE, self::ROUTE . '/pagespeed' ) as $route ) {
+			foreach ( array(
+				'string true' => 'true',
+				'int 1'       => 1,
+				'string 1'    => '1',
+			) as $name => $value ) {
+				$cases[ $route . ' ' . $name ] = array( $value, $route );
+			}
+		}
+		return $cases;
+	}
+
+	/**
+	 * Consent must be the JSON value true (contract: const true). Anything else is a type error, nothing leaves the server (B5).
+	 *
+	 * @dataProvider loose_consent_values
+	 *
+	 * @param mixed  $consent Consent value.
+	 * @param string $route   Route.
+	 */
+	public function test_loose_consent_is_rejected_without_requests( $consent, string $route ): void {
+		$this->login();
+		$this->assert_error(
+			$this->post(
+				array(
+					'url'     => 'northwind-bakery.example',
+					'consent' => $consent,
+				),
+				$route
+			),
+			400,
+			'rest_invalid_param'
+		);
+		$this->assertSame( array(), $this->resolved, 'No DNS lookup without consent.' );
+	}
+
+	/**
+	 * Consent false is refused on the PageSpeed route as well.
+	 */
+	public function test_consent_false_is_rejected_on_pagespeed_route(): void {
+		$this->login();
+		$this->assert_error(
+			$this->post(
+				array(
+					'url'     => 'northwind-bakery.example',
+					'consent' => false,
+				),
+				self::ROUTE . '/pagespeed'
+			),
+			400,
+			'wpzero_consent_required'
+		);
+		$this->assertSame( array(), $this->resolved, 'No DNS lookup without consent.' );
+	}
+
+	/**
 	 * Missing parameters: rest_missing_callback_param.
 	 */
 	public function test_missing_parameters(): void {
