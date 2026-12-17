@@ -36,6 +36,13 @@ describe( 'AuditForm', () => {
 		expect( urlField() ).toHaveAttribute( 'maxlength', '2048' );
 	} );
 
+	it( 'notes next to the URL field that only the homepage is audited', () => {
+		render( <AuditForm onSubmit={ jest.fn() } isBusy={ false } /> );
+		expect( urlField() ).toHaveAccessibleDescription(
+			expect.stringContaining( 'Audits the homepage only' )
+		);
+	} );
+
 	it( 'is disabled while a request is running', () => {
 		render( <AuditForm onSubmit={ jest.fn() } isBusy /> );
 		expect( runButton() ).toBeDisabled();
