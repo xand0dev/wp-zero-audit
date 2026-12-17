@@ -31,3 +31,8 @@ tests_add_filter(
 );
 
 require $wpzero_tests_dir . '/includes/bootstrap.php';
+
+// Test helpers (need the plugin classes, so they load after WordPress).
+foreach ( glob( __DIR__ . '/includes/class-*.php' ) as $wpzero_helper ) {
+	require_once $wpzero_helper;
+}

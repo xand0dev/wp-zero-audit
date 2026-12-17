@@ -1,0 +1,6 @@
+[
+	{"id":1,"name":"Anna Admin","url":"","description":"","link":"https://www.northwind-bakery.example/author/administrator/","slug":"administrator","avatar_urls":{}},
+	{"id":2,"name":"Eddie","url":"","description":"","link":"https://www.northwind-bakery.example/author/eddie-baker/","slug":"eddie-baker","avatar_urls":{}},
+	{"id":3,"name":"Jo","url":"","description":"","link":"https://www.northwind-bakery.example/author/jo/","slug":"jo","avatar_urls":{}},
+	{"id":4,"name":"Олена","url":"","description":"","link":"https://www.northwind-bakery.example/author/olena/","slug":"олена","avatar_urls":{}}
+]

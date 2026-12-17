@@ -28,10 +28,9 @@ final class Plugin {
 	}
 
 	/**
-	 * Registers REST routes.
-	 *
-	 * Lane/checks: register POST /wpzero/v1/audit and POST /wpzero/v1/audit/pagespeed here (ADR 0002).
+	 * Registers REST routes: POST /wpzero/v1/audit and POST /wpzero/v1/audit/pagespeed (ADR 0002).
 	 */
 	public static function register_rest_routes(): void {
+		( new Rest_Controller() )->register();
 	}
 }

@@ -1,0 +1,20 @@
+{
+	"captchaResult": "CAPTCHA_NOT_NEEDED",
+	"kind": "pagespeedonline#result",
+	"id": "https://northwind-bakery.example/",
+	"lighthouseResult": {
+		"requestedUrl": "https://northwind-bakery.example/",
+		"finalUrl": "https://www.northwind-bakery.example/",
+		"finalDisplayedUrl": "https://www.northwind-bakery.example/",
+		"lighthouseVersion": "12.0.0",
+		"categories": {
+			"performance": { "id": "performance", "title": "Performance", "score": 0.58 }
+		},
+		"audits": {
+			"largest-contentful-paint": { "id": "largest-contentful-paint", "numericValue": 4120.4, "displayValue": "4.1 s" },
+			"cumulative-layout-shift": { "id": "cumulative-layout-shift", "numericValue": 0.1204, "displayValue": "0.12" },
+			"total-blocking-time": { "id": "total-blocking-time", "numericValue": 609.6, "displayValue": "610 ms" },
+			"total-byte-weight": { "id": "total-byte-weight", "numericValue": 2834612, "displayValue": "Total size was 2,768 KiB" }
+		}
+	}
+}
