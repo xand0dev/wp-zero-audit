@@ -37,6 +37,9 @@ jobs:
       - name: Validate contracts and fixtures
         run: npm run validate:contracts
 
+      - name: Check blueprint.json is valid JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('blueprint.json', 'utf8'))"
+
   js:
     name: js (lint, test, build)
     runs-on: ubuntu-latest
