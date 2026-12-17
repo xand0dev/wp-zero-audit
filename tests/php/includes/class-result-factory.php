@@ -53,6 +53,29 @@ class Result_Factory {
 	}
 
 	/**
+	 * Http_Client with a fake clock; every host resolves to a public IP unless listed in $dns.
+	 *
+	 * @param Fake_Clock              $clock Clock.
+	 * @param array<string, string[]> $dns   Host => IPs.
+	 */
+	public static function client( Fake_Clock $clock, array $dns = array() ): WPZeroAudit\Http_Client {
+		return new WPZeroAudit\Http_Client(
+			self::guard( $dns ),
+			$clock,
+			new WPZeroAudit\Budget( $clock, 15000 )
+		);
+	}
+
+	/**
+	 * Guard with a fake resolver.
+	 *
+	 * @param array<string, string[]> $dns Host => IPs; others resolve to 93.184.216.34.
+	 */
+	public static function guard( array $dns = array() ): WPZeroAudit\Public_Ip_Guard {
+		return new WPZeroAudit\Public_Ip_Guard( static fn( string $host ): array => $dns[ $host ] ?? array( '93.184.216.34' ) );
+	}
+
+	/**
 	 * Fixture contents from tests/php/fixtures/.
 	 *
 	 * @param string $name File name.

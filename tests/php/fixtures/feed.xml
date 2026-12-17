@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+	<title>Northwind Bakery</title>
+	<link>https://www.northwind-bakery.example</link>
+	<description>Fresh bread every morning</description>
+	<generator>https://wordpress.org/?v=6.4.2</generator>
+	<item><title>Hello</title><link>https://www.northwind-bakery.example/hello/</link></item>
+</channel>
+</rss>
