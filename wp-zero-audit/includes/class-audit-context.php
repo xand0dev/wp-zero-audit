@@ -82,6 +82,13 @@ final class Audit_Context {
 	}
 
 	/**
+	 * Domain for SPF/DMARC: the final host without www. (contracts: target.dns_domain).
+	 */
+	public function dns_domain(): string {
+		return Target::domain_for_host( $this->final_host() );
+	}
+
+	/**
 	 * Host of the final homepage URL.
 	 */
 	public function final_host(): string {

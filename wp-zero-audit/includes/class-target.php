@@ -70,9 +70,34 @@ final class Target {
 		$this->scheme     = $scheme;
 		$this->host       = $host;
 		$this->input_url  = self::build_origin( $scheme, $host );
-		$this->dns_domain = ( ! $this->is_ip() && str_starts_with( $host, 'www.' ) && substr_count( $host, '.' ) >= 2 )
-			? substr( $host, 4 )
-			: $host;
+		$this->dns_domain = self::domain_for_host( $host );
+	}
+
+	/**
+	 * Domain for SPF/DMARC of any host: without a leading www. (intent, decision 6).
+	 *
+	 * @param string $host Host.
+	 */
+	public static function domain_for_host( string $host ): string {
+		$host = strtolower( trim( $host, '[].' ) );
+		if ( false === filter_var( $host, FILTER_VALIDATE_IP ) && str_starts_with( $host, 'www.' ) && substr_count( $host, '.' ) >= 2 ) {
+			return substr( $host, 4 );
+		}
+		return $host;
+	}
+
+	/**
+	 * Fallback domain: the last two labels, or null if it equals the domain or the domain is an IP.
+	 *
+	 * @param string $domain Domain from domain_for_host().
+	 */
+	public static function fallback_for_domain( string $domain ): ?string {
+		if ( false !== filter_var( $domain, FILTER_VALIDATE_IP ) ) {
+			return null;
+		}
+		$fallback = implode( '.', array_slice( explode( '.', $domain ), -2 ) );
+
+		return $fallback === $domain ? null : $fallback;
 	}
 
 	/**
@@ -131,13 +156,7 @@ final class Target {
 	 * Fallback domain for SPF/DMARC: the last two labels, or null if it equals dns_domain (intent, decision 6).
 	 */
 	public function fallback_domain(): ?string {
-		if ( $this->is_ip() ) {
-			return null;
-		}
-		$labels   = explode( '.', $this->dns_domain );
-		$fallback = implode( '.', array_slice( $labels, -2 ) );
-
-		return $fallback === $this->dns_domain ? null : $fallback;
+		return self::fallback_for_domain( $this->dns_domain );
 	}
 
 	/**
