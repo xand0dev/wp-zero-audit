@@ -168,14 +168,19 @@ final class Http_Client {
 			return new WP_Error( 'wpzero_request_limit', __( 'The limit of 20 requests to the site was reached.', 'wp-zero-audit' ) );
 		}
 
+		// Check the budget before the B8 lookup: an exhausted audit neither resolves nor requests.
+		$pause = $this->count > 0 ? self::PAUSE_MS : 0;
+		if ( $this->budget->remaining_ms() < $pause + self::MIN_REQUEST_MS ) {
+			return new WP_Error( 'wpzero_budget_exhausted', __( 'The 15 s time budget of the audit ran out.', 'wp-zero-audit' ) );
+		}
+
 		$host    = (string) wp_parse_url( $url, PHP_URL_HOST );
 		$is_safe = $this->guard->check_host( $host );
 		if ( is_wp_error( $is_safe ) ) {
 			return $is_safe;
 		}
 
-		// Check the budget before the pause, so that an exhausted audit does not sleep at all.
-		$pause = $this->count > 0 ? self::PAUSE_MS : 0;
+		// Check again after the lookup (a slow system resolver may have eaten the rest) and before the pause.
 		if ( $this->budget->remaining_ms() < $pause + self::MIN_REQUEST_MS ) {
 			return new WP_Error( 'wpzero_budget_exhausted', __( 'The 15 s time budget of the audit ran out.', 'wp-zero-audit' ) );
 		}

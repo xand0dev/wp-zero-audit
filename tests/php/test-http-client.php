@@ -272,6 +272,54 @@ class Test_Http_Client extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Builds a client whose resolver records calls and may "sleep" (advance the fake clock).
+	 *
+	 * @param int $resolve_ms Time each lookup takes.
+	 * @param int $calls      Receives the number of lookups.
+	 */
+	private function client_with_slow_resolver( int $resolve_ms, int &$calls ): Http_Client {
+		$clock = $this->clock;
+		$guard = new Public_Ip_Guard(
+			static function () use ( $clock, $resolve_ms, &$calls ): array {
+				++$calls;
+				$clock->advance( $resolve_ms );
+				return array( '93.184.216.34' );
+			}
+		);
+		return new Http_Client( $guard, $this->clock, new Budget( $this->clock, 15000 ) );
+	}
+
+	/**
+	 * Exhausted budget: the B8 resolver is not even called, nothing is requested.
+	 */
+	public function test_exhausted_budget_skips_resolver(): void {
+		$calls  = 0;
+		$client = $this->client_with_slow_resolver( 0, $calls );
+		$this->clock->advance( 14800 );
+
+		$result = $client->get( 'https://example.com/' );
+
+		$this->assertSame( 'wpzero_budget_exhausted', $result->error_code() );
+		$this->assertSame( 0, $calls );
+		$this->assertSame( array(), $this->http->requests );
+	}
+
+	/**
+	 * A slow lookup that eats the rest of the budget: wp_remote_get is not called.
+	 */
+	public function test_slow_resolver_eating_budget_stops_request(): void {
+		$calls  = 0;
+		$client = $this->client_with_slow_resolver( 14800, $calls );
+
+		$result = $client->get( 'https://example.com/' );
+
+		$this->assertSame( 'wpzero_budget_exhausted', $result->error_code() );
+		$this->assertSame( 1, $calls );
+		$this->assertSame( array(), $this->http->requests );
+		$this->assertSame( 0, $client->requests_made() );
+	}
+
+	/**
 	 * Responses are cached within the audit, including hops of other chains.
 	 */
 	public function test_responses_are_cached(): void {

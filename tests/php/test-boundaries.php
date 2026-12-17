@@ -203,6 +203,36 @@ class Test_Boundaries extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A B8 lookup that eats the whole budget: /audit still answers 200 with a valid report and no HTTP request (B9).
+	 */
+	public function test_slow_b8_resolve_gives_valid_report_without_requests(): void {
+		Fake_Site::wordpress( $this->http );
+		$clock = new Fake_Clock();
+		$calls = 0;
+		Services::override(
+			array(
+				'clock'       => $clock,
+				'ip_resolver' => static function () use ( $clock, &$calls ): array {
+					// The first lookup is the REST pre-check; the second, inside the audit, takes 15 s.
+					if ( 2 === ++$calls ) {
+						$clock->advance( 15000 );
+					}
+					return array( '93.184.216.34' );
+				},
+			)
+		);
+
+		$report = $this->audit( 'northwind-bakery.example' );
+
+		$this->assertSame( 2, $calls, 'After the budget is gone the resolver is not called again.' );
+		$this->assertSame( array(), $this->http->requests );
+		$this->assertSame( 0, $report['requests']['target'] );
+		$this->assertNull( $report['target']['final_url'] );
+		$this->assertSame( 17, $report['summary']['skipped'] );
+		$this->assertLessThanOrEqual( 15000, $report['duration_ms'] );
+	}
+
+	/**
 	 * Full user logins never appear in the REST response (decision 7, DoD 5).
 	 */
 	public function test_full_logins_are_not_in_response(): void {
