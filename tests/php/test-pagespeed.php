@@ -159,6 +159,41 @@ class Test_Pagespeed extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Redirect statuses from the API.
+	 *
+	 * @return array<string, array{int}>
+	 */
+	public function redirect_statuses(): array {
+		return array(
+			'301' => array( 301 ),
+			'302' => array( 302 ),
+			'307' => array( 307 ),
+		);
+	}
+
+	/**
+	 * A 3xx from the API is not followed: exactly one request, skipped, metrics null (B3).
+	 *
+	 * @dataProvider redirect_statuses
+	 *
+	 * @param int $status 3xx status.
+	 */
+	public function test_redirect_is_not_followed( int $status ): void {
+		$this->http->redirect( self::API, 'https://consent.example.com/?continue=pagespeed', $status );
+
+		$result = $this->run_client();
+		$check  = $result['checks'][0];
+
+		$this->assertCount( 1, $this->http->requests );
+		$this->assertSame( 0, $this->http->requests[0]['args']['redirection'] );
+		$this->assertSame( 1, $result['requests']['pagespeed'] );
+		$this->assertSame( 'skipped', $check['status'] );
+		$this->assertNull( $check['metrics'] );
+		$this->assertStringContainsString( 'redirect', $check['evidence']['summary'] );
+		$this->assertSame( array(), Contract_Validator::errors( $result, Contract_Validator::PAGESPEED_RESULT ) );
+	}
+
+	/**
 	 * Broken API answers are skipped, not errors.
 	 */
 	public function test_broken_answers_are_skipped(): void {

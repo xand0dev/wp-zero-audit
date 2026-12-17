@@ -59,8 +59,9 @@ final class Pagespeed_Client {
 		$response = wp_remote_get(
 			$api_url,
 			array(
-				'timeout'    => self::TIMEOUT_MS / 1000,
-				'user-agent' => Http_Client::USER_AGENT,
+				'timeout'     => self::TIMEOUT_MS / 1000,
+				'redirection' => 0,
+				'user-agent'  => Http_Client::USER_AGENT,
 			)
 		);
 
@@ -187,6 +188,10 @@ final class Pagespeed_Client {
 		}
 		if ( 200 === $status ) {
 			return self::skipped( __( 'PageSpeed Insights API answered with data that could not be read.', 'wp-zero-audit' ), $items, $api_url );
+		}
+		if ( $status >= 300 && $status < 400 ) {
+			/* translators: %d: HTTP status code. */
+			return self::skipped( sprintf( __( 'PageSpeed Insights API answered with a redirect (HTTP %d); redirects are not followed.', 'wp-zero-audit' ), $status ), $items, $api_url );
 		}
 		if ( is_array( $data ) && isset( $data['error']['message'] ) && is_string( $data['error']['message'] ) ) {
 			$items[] = array( __( 'API message', 'wp-zero-audit' ), $data['error']['message'] );
