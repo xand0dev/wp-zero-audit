@@ -123,7 +123,7 @@ class Test_Audit_Runner extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A non-WordPress site: wordpress.* skipped, no WordPress paths requested.
+	 * A non-WordPress site: the WordPress checks are skipped, no WordPress paths requested.
 	 */
 	public function test_static_site_report(): void {
 		Fake_Site::static_site( $this->http );

@@ -151,7 +151,7 @@ final class Https_Checks {
 			);
 		}
 
-		if ( $http->final_url !== ( $first['location'] ?? '' ) ) {
+		if ( ( $first['location'] ?? '' ) !== $http->final_url ) {
 			$items[] = array( __( 'Final URL', 'wp-zero-audit' ), $http->final_url );
 		}
 		$temporary = array_filter( $http->redirects, static fn( array $hop ): bool => ! in_array( $hop['status'], self::PERMANENT, true ) );

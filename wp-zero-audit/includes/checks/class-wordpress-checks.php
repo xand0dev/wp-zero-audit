@@ -1,6 +1,6 @@
 <?php
 /**
- * R3: wordpress.version_disclosure, wordpress.user_enumeration, wordpress.xmlrpc, wordpress.jquery_version.
+ * R3: WordPress checks version_disclosure, user_enumeration, xmlrpc and jquery_version.
  *
  * @package WPZeroAudit
  */
@@ -13,11 +13,13 @@ use WPZeroAudit\Http_Result;
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.WP.CapitalPDangit.MisspelledInText -- lower-case "wordpress" is part of the contract check ids and of wordpress.org.
+
 /**
  * WordPress checks (C7). Run only when the target was detected as WordPress; extra GETs go to
  * whitelisted paths through the shared Http_Client.
  */
-final class Wordpress_Checks {
+final class WordPress_Checks {
 
 	/**
 	 * Ids in report order.
@@ -65,7 +67,7 @@ final class Wordpress_Checks {
 	}
 
 	/**
-	 * Wordpress.version_disclosure: generator tag, /feed/ generator, public readme.html.
+	 * Check version_disclosure: generator tag, /feed/ generator, public readme.html.
 	 *
 	 * @param Audit_Context $context Context.
 	 */
@@ -136,7 +138,7 @@ final class Wordpress_Checks {
 	}
 
 	/**
-	 * Wordpress.user_enumeration: /wp-json/wp/v2/users. Only a count and masked slugs leave this method.
+	 * Check user_enumeration: /wp-json/wp/v2/users. Only a count and masked slugs leave this method.
 	 *
 	 * @param Audit_Context $context Context.
 	 */
@@ -186,7 +188,7 @@ final class Wordpress_Checks {
 	}
 
 	/**
-	 * Wordpress.xmlrpc: GET only (intent, decision 2).
+	 * Check xmlrpc: GET only (intent, decision 2).
 	 *
 	 * @param Audit_Context $context Context.
 	 */
@@ -220,7 +222,7 @@ final class Wordpress_Checks {
 	}
 
 	/**
-	 * Wordpress.jquery_version: version from the script URL (ver= or file name).
+	 * Check jquery_version: version from the script URL (ver= or file name).
 	 *
 	 * @param Audit_Context $context Context.
 	 */

@@ -33,7 +33,7 @@ class Test_Contract_Validator extends WP_UnitTestCase {
 	 * Broken data fails, including if/then rules.
 	 */
 	public function test_broken_data_is_rejected(): void {
-		$data                                  = $this->fixture( 'sample-audit-response.json' );
+		$data                                = $this->fixture( 'sample-audit-response.json' );
 		$data['checks'][2]['recommendation'] = null;
 		$this->assertNotSame( array(), Contract_Validator::errors( $data, Contract_Validator::AUDIT_RESULT ) );
 
@@ -41,7 +41,7 @@ class Test_Contract_Validator extends WP_UnitTestCase {
 		$data['requests']['target'] = 21;
 		$this->assertNotSame( array(), Contract_Validator::errors( $data, Contract_Validator::AUDIT_RESULT ) );
 
-		$data                                  = $this->fixture( 'sample-pagespeed.json' );
+		$data                                = $this->fixture( 'sample-pagespeed.json' );
 		$data['checks'][0]['metrics']['cls'] = -1;
 		$this->assertNotSame( array(), Contract_Validator::errors( $data, Contract_Validator::PAGESPEED_RESULT ) );
 	}

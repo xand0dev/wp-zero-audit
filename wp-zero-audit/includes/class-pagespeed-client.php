@@ -120,7 +120,7 @@ final class Pagespeed_Client {
 		$points = $metrics['performance_score'];
 		$status = $points >= 90 ? Check::PASS : ( $points >= 50 ? Check::WARN : Check::FAIL );
 
-		$check            = Check::result(
+		$check = Check::result(
 			self::ID,
 			$status,
 			/* translators: %d: performance score 0-100. */
@@ -158,9 +158,9 @@ final class Pagespeed_Client {
 	/**
 	 * Skipped check for an HTTP error or unreadable answer.
 	 *
-	 * @param int        $status  HTTP status.
-	 * @param mixed      $data    Decoded body.
-	 * @param string     $api_url Source.
+	 * @param int    $status  HTTP status.
+	 * @param mixed  $data    Decoded body.
+	 * @param string $api_url Source.
 	 */
 	private function skipped_for_status( int $status, $data, string $api_url ): array {
 		$items = array( array( __( 'API response', 'wp-zero-audit' ), Check::status_text( $status ) ) );

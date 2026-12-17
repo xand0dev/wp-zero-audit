@@ -45,24 +45,24 @@ final class Check {
 	 */
 	public static function catalogue(): array {
 		return array(
-			'https.available'                      => array( __( 'Site is served over HTTPS', 'wp-zero-audit' ), 'high' ),
-			'https.redirect'                       => array( __( 'HTTP redirects to HTTPS', 'wp-zero-audit' ), 'high' ),
-			'https.mixed_content'                  => array( __( 'No mixed content on the homepage', 'wp-zero-audit' ), 'medium' ),
-			'headers.hsts'                         => array( __( 'Strict-Transport-Security is set', 'wp-zero-audit' ), 'medium' ),
-			'headers.content_type_options'         => array( __( 'X-Content-Type-Options is nosniff', 'wp-zero-audit' ), 'low' ),
-			'headers.frame_options'                => array( __( 'Clickjacking protection (X-Frame-Options or CSP frame-ancestors)', 'wp-zero-audit' ), 'medium' ),
-			'headers.referrer_policy'              => array( __( 'Referrer-Policy is set', 'wp-zero-audit' ), 'low' ),
-			'headers.server_disclosure'            => array( __( 'Server software versions are not disclosed', 'wp-zero-audit' ), 'low' ),
-			'wordpress.version_disclosure'         => array( __( 'WordPress version is not disclosed', 'wp-zero-audit' ), 'medium' ),
-			'wordpress.user_enumeration'           => array( __( 'User list is not public via REST API', 'wp-zero-audit' ), 'high' ),
-			'wordpress.xmlrpc'                     => array( __( 'XML-RPC endpoint is disabled', 'wp-zero-audit' ), 'medium' ),
-			'wordpress.jquery_version'             => array( __( 'jQuery is up to date', 'wp-zero-audit' ), 'medium' ),
-			'email_dns.spf'                        => array( __( 'SPF record is published', 'wp-zero-audit' ), 'medium' ),
-			'email_dns.dmarc'                      => array( __( 'DMARC record is published', 'wp-zero-audit' ), 'medium' ),
-			'performance.html_weight'              => array( __( 'Homepage HTML size', 'wp-zero-audit' ), 'low' ),
-			'performance.render_blocking_scripts'  => array( __( 'Scripts in <head> use defer or async', 'wp-zero-audit' ), 'medium' ),
-			'performance.image_dimensions'         => array( __( 'Images have width and height', 'wp-zero-audit' ), 'low' ),
-			'performance.pagespeed_mobile'         => array( __( 'PageSpeed Insights (mobile)', 'wp-zero-audit' ), 'medium' ),
+			'https.available'                     => array( __( 'Site is served over HTTPS', 'wp-zero-audit' ), 'high' ),
+			'https.redirect'                      => array( __( 'HTTP redirects to HTTPS', 'wp-zero-audit' ), 'high' ),
+			'https.mixed_content'                 => array( __( 'No mixed content on the homepage', 'wp-zero-audit' ), 'medium' ),
+			'headers.hsts'                        => array( __( 'Strict-Transport-Security is set', 'wp-zero-audit' ), 'medium' ),
+			'headers.content_type_options'        => array( __( 'X-Content-Type-Options is nosniff', 'wp-zero-audit' ), 'low' ),
+			'headers.frame_options'               => array( __( 'Clickjacking protection (X-Frame-Options or CSP frame-ancestors)', 'wp-zero-audit' ), 'medium' ),
+			'headers.referrer_policy'             => array( __( 'Referrer-Policy is set', 'wp-zero-audit' ), 'low' ),
+			'headers.server_disclosure'           => array( __( 'Server software versions are not disclosed', 'wp-zero-audit' ), 'low' ),
+			'wordpress.version_disclosure'        => array( __( 'WordPress version is not disclosed', 'wp-zero-audit' ), 'medium' ),
+			'wordpress.user_enumeration'          => array( __( 'User list is not public via REST API', 'wp-zero-audit' ), 'high' ),
+			'wordpress.xmlrpc'                    => array( __( 'XML-RPC endpoint is disabled', 'wp-zero-audit' ), 'medium' ),
+			'wordpress.jquery_version'            => array( __( 'jQuery is up to date', 'wp-zero-audit' ), 'medium' ),
+			'email_dns.spf'                       => array( __( 'SPF record is published', 'wp-zero-audit' ), 'medium' ),
+			'email_dns.dmarc'                     => array( __( 'DMARC record is published', 'wp-zero-audit' ), 'medium' ),
+			'performance.html_weight'             => array( __( 'Homepage HTML size', 'wp-zero-audit' ), 'low' ),
+			'performance.render_blocking_scripts' => array( __( 'Scripts in <head> use defer or async', 'wp-zero-audit' ), 'medium' ),
+			'performance.image_dimensions'        => array( __( 'Images have width and height', 'wp-zero-audit' ), 'low' ),
+			'performance.pagespeed_mobile'        => array( __( 'PageSpeed Insights (mobile)', 'wp-zero-audit' ), 'medium' ),
 		);
 	}
 
@@ -88,7 +88,7 @@ final class Check {
 	 * @return array<string, mixed>
 	 */
 	public static function result( string $id, string $status, string $summary, array $items = array(), array $sources = array(), ?string $recommendation = null, ?string $severity = null ): array {
-		$catalogue = self::catalogue();
+		$catalogue                        = self::catalogue();
 		list( $title, $default_severity ) = $catalogue[ $id ];
 
 		$clean_items = array();

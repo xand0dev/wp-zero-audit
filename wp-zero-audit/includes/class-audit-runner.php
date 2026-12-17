@@ -11,8 +11,8 @@ use WPZeroAudit\Checks\Email_Dns_Checks;
 use WPZeroAudit\Checks\Header_Checks;
 use WPZeroAudit\Checks\Https_Checks;
 use WPZeroAudit\Checks\Performance_Checks;
-use WPZeroAudit\Checks\Wordpress_Checks;
-use WPZeroAudit\Checks\Wordpress_Detector;
+use WPZeroAudit\Checks\WordPress_Checks;
+use WPZeroAudit\Checks\WordPress_Detector;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -88,8 +88,8 @@ final class Audit_Runner {
 			$headers     = Header_Checks::run( $context );
 			$performance = Performance_Checks::run( $context );
 			$email       = Email_Dns_Checks::run( $context );
-			$detection   = Wordpress_Detector::detect( $context );
-			$wordpress   = Wordpress_Checks::run( $context, $detection['is_wordpress'] );
+			$detection   = WordPress_Detector::detect( $context );
+			$wordpress   = WordPress_Checks::run( $context, $detection['is_wordpress'] );
 			$checks      = array_merge( $https, $headers, $wordpress, $email, $performance );
 		}
 

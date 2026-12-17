@@ -1,19 +1,22 @@
 <?php
 /**
- * C7: WordPress detection and wordpress.* checks (R3, intent decisions 1, 2, 7).
+ * C7: WordPress detection and the WordPress checks (R3, intent decisions 1, 2, 7).
  *
  * @package WPZeroAudit
  */
 
 use WPZeroAudit\Audit_Context;
-use WPZeroAudit\Checks\Wordpress_Checks;
-use WPZeroAudit\Checks\Wordpress_Detector;
+use WPZeroAudit\Checks\WordPress_Checks;
+use WPZeroAudit\Checks\WordPress_Detector;
 use WPZeroAudit\Target;
 
+// phpcs:disable WordPress.WP.CapitalPDangit.MisspelledInText -- lower-case "wordpress" is part of the contract check ids.
+// phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- HTML of the audited site, not output.
+
 /**
- * Wordpress_Detector and Wordpress_Checks.
+ * WordPress_Detector and WordPress_Checks.
  */
-class Test_Wordpress_Checks extends WP_UnitTestCase {
+class Test_WordPress_Checks extends WP_UnitTestCase {
 
 	private const ORIGIN = 'https://www.northwind-bakery.example/';
 
@@ -70,8 +73,8 @@ class Test_Wordpress_Checks extends WP_UnitTestCase {
 	 * @return array<string, array>
 	 */
 	private function run_checks( Audit_Context $context ): array {
-		$detection = Wordpress_Detector::detect( $context );
-		$checks    = Wordpress_Checks::run( $context, $detection['is_wordpress'] );
+		$detection = WordPress_Detector::detect( $context );
+		$checks    = WordPress_Checks::run( $context, $detection['is_wordpress'] );
 
 		$this->assertSame(
 			array( 'wordpress.version_disclosure', 'wordpress.user_enumeration', 'wordpress.xmlrpc', 'wordpress.jquery_version' ),
@@ -84,7 +87,7 @@ class Test_Wordpress_Checks extends WP_UnitTestCase {
 	 * Detection uses only the homepage that was already fetched.
 	 */
 	public function test_detects_wordpress_from_homepage(): void {
-		$detection = Wordpress_Detector::detect( $this->context( Result_Factory::fixture( 'home-wordpress.html' ) ) );
+		$detection = WordPress_Detector::detect( $this->context( Result_Factory::fixture( 'home-wordpress.html' ) ) );
 
 		$this->assertTrue( $detection['is_wordpress'] );
 		$this->assertSame(
@@ -102,7 +105,7 @@ class Test_Wordpress_Checks extends WP_UnitTestCase {
 	 * The REST API Link header alone is enough.
 	 */
 	public function test_detects_wordpress_from_link_header(): void {
-		$detection = Wordpress_Detector::detect(
+		$detection = WordPress_Detector::detect(
 			$this->context( '<html><head></head></html>', array( 'link' => '<https://www.northwind-bakery.example/wp-json/>; rel="https://api.w.org/"' ) )
 		);
 
@@ -111,11 +114,11 @@ class Test_Wordpress_Checks extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Not WordPress: every wordpress.* check is skipped and nothing is requested.
+	 * Not WordPress: every WordPress check is skipped and nothing is requested.
 	 */
 	public function test_non_wordpress_is_skipped_without_requests(): void {
 		$context   = $this->context( Result_Factory::fixture( 'home-static.html' ) );
-		$detection = Wordpress_Detector::detect( $context );
+		$detection = WordPress_Detector::detect( $context );
 		$checks    = $this->run_checks( $context );
 
 		$this->assertFalse( $detection['is_wordpress'] );
@@ -196,12 +199,12 @@ class Test_Wordpress_Checks extends WP_UnitTestCase {
 	 * Slug masking.
 	 */
 	public function test_mask_slug(): void {
-		$this->assertSame( 'a***n', Wordpress_Checks::mask_slug( 'admin' ) );
-		$this->assertSame( 'a***c', Wordpress_Checks::mask_slug( 'abc' ) );
-		$this->assertSame( '***', Wordpress_Checks::mask_slug( 'ab' ) );
-		$this->assertSame( '***', Wordpress_Checks::mask_slug( 'a' ) );
-		$this->assertSame( '***', Wordpress_Checks::mask_slug( '' ) );
-		$this->assertSame( 'о***а', Wordpress_Checks::mask_slug( 'олена' ) );
+		$this->assertSame( 'a***n', WordPress_Checks::mask_slug( 'admin' ) );
+		$this->assertSame( 'a***c', WordPress_Checks::mask_slug( 'abc' ) );
+		$this->assertSame( '***', WordPress_Checks::mask_slug( 'ab' ) );
+		$this->assertSame( '***', WordPress_Checks::mask_slug( 'a' ) );
+		$this->assertSame( '***', WordPress_Checks::mask_slug( '' ) );
+		$this->assertSame( 'о***а', WordPress_Checks::mask_slug( 'олена' ) );
 	}
 
 	/**

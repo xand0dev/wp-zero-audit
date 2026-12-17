@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Detection from the homepage that was already fetched; no probe requests (intent, "WordPress (is_wordpress)").
  */
-final class Wordpress_Detector {
+final class WordPress_Detector {
 
 	/**
 	 * Detects WordPress.

@@ -96,7 +96,7 @@ final class Html_Page {
 			. ' | //video[@src] | //video[@poster] | //audio[@src] | //embed[@src] | //object[@data] | //track[@src]';
 
 		foreach ( $this->query( $query ) as $element ) {
-			$tag = strtolower( $element->tagName );
+			$tag = strtolower( $element->tagName ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOMElement property.
 			if ( 'link' === $tag && ! array_intersect( self::RESOURCE_RELS, $this->rels( $element ) ) ) {
 				continue;
 			}

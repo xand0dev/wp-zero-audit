@@ -106,7 +106,7 @@ class Test_Https_Checks extends WP_UnitTestCase {
 	}
 
 	/**
-	 * http:// serves the page without a redirect.
+	 * Plain http:// serves the page without a redirect.
 	 */
 	public function test_no_redirect_fails(): void {
 		$https = Result_Factory::response( 'https://northwind-bakery.example/', 200 );
@@ -116,7 +116,7 @@ class Test_Https_Checks extends WP_UnitTestCase {
 	}
 
 	/**
-	 * http:// does not answer at all.
+	 * Plain http:// does not answer at all.
 	 */
 	public function test_http_not_answering_warns(): void {
 		$https = Result_Factory::response( 'https://northwind-bakery.example/', 200 );

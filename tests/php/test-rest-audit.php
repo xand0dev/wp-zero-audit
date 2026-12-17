@@ -184,10 +184,10 @@ class Test_Rest_Audit extends WP_UnitTestCase {
 	public function test_invalid_nonce_is_refused(): void {
 		global $wp_rest_auth_cookie;
 		$this->login();
-		$wp_rest_auth_cookie            = true; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- simulate cookie auth.
-		$_SERVER['HTTP_X_WP_NONCE']     = 'invalid';
-		$_REQUEST['_wpnonce']           = 'invalid';
-		$result                         = rest_cookie_check_errors( null );
+		$wp_rest_auth_cookie        = true; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- simulate cookie auth.
+		$_SERVER['HTTP_X_WP_NONCE'] = 'invalid';
+		$_REQUEST['_wpnonce']       = 'invalid';
+		$result                     = rest_cookie_check_errors( null );
 		unset( $_SERVER['HTTP_X_WP_NONCE'], $_REQUEST['_wpnonce'] );
 		$wp_rest_auth_cookie = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- reset.
 

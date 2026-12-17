@@ -20,10 +20,10 @@ class Result_Factory {
 	 * @param array       $headers   Headers (lower-case names).
 	 * @param string      $body      Body.
 	 * @param array       $redirects Redirect hops.
-	 * @param string|null $final     Final URL (defaults to $url).
+	 * @param string|null $final_url Final URL (defaults to $url).
 	 */
-	public static function response( string $url, int $status = 200, array $headers = array(), string $body = '', array $redirects = array(), ?string $final = null ): Http_Result {
-		return new Http_Result( $url, $final ?? $url, $status, $headers, $body, $redirects );
+	public static function response( string $url, int $status = 200, array $headers = array(), string $body = '', array $redirects = array(), ?string $final_url = null ): Http_Result {
+		return new Http_Result( $url, $final_url ?? $url, $status, $headers, $body, $redirects );
 	}
 
 	/**

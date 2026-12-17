@@ -76,7 +76,7 @@ class Test_Dns_Resolver extends WP_UnitTestCase {
 	}
 
 	/**
-	 * dns_get_record() has no timeout, so the budget is checked before every lookup (B9).
+	 * The lookup has no timeout, so the budget is checked before every lookup (B9).
 	 */
 	public function test_budget_is_checked_before_lookup(): void {
 		$clock    = new Fake_Clock();
