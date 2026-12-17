@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<ruleset name="WP Zero Audit">
+	<description>WordPress Coding Standards for WP Zero Audit (intent DoD 7).</description>
+
+	<!-- What to scan. -->
+	<file>wp-zero-audit/</file>
+	<file>tests/php/</file>
+
+	<exclude-pattern>*/build/*</exclude-pattern>
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+
+	<!-- How to scan. -->
+	<arg name="extensions" value="php"/>
+	<arg name="basepath" value="."/>
+	<arg name="colors"/>
+	<arg name="parallel" value="8"/>
+	<arg value="sp"/>
+
+	<!-- PHP 8.1+ (composer.json, .wp-env.json). -->
+	<config name="testVersion" value="8.1-"/>
+	<rule ref="PHPCompatibilityWP"/>
+
+	<!-- WordPress 6.0+ (plugin header "Requires at least"). -->
+	<config name="minimum_wp_version" value="6.0"/>
+
+	<rule ref="WordPress"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="wp-zero-audit"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="WPZeroAudit"/>
+				<element value="wpzero"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- The WordPress test suite reads unprefixed WP_TESTS_* constants defined by the PHPUnit bootstrap. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound">
+		<exclude-pattern>tests/php/*</exclude-pattern>
+	</rule>
+</ruleset>

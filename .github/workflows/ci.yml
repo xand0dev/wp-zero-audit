@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Read-only token: no job here writes to the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  contracts:
+    name: contracts + boundaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      # ADR 0001 p. 6: no non-GET or raw network calls, no open permission_callback.
+      - name: Check passive-audit boundaries
+        run: scripts/check-boundaries.sh
+
+      - name: Test the boundary check
+        run: scripts/tests/check-boundaries.test.sh
+
+      - name: ShellCheck scripts
+        run: shellcheck scripts/*.sh scripts/tests/*.sh
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+
+      - name: Validate contracts and fixtures
+        run: npm run validate:contracts
+
+      - name: Check blueprint.json is valid JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('blueprint.json', 'utf8'))"
+
+  js:
+    name: js (lint, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint:js
+      - run: npm run test:js
+      - run: npm run build
+
+      # Installable plugin with build/ inside, for WordPress Playground or a manual install.
+      - name: Package plugin zip
+        run: zip -r -q wp-zero-audit.zip wp-zero-audit -x 'wp-zero-audit/src/*'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wp-zero-audit-plugin
+          path: wp-zero-audit.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  php:
+    name: php (phpunit, phpcs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+
+      - name: Start wp-env
+        run: npm run env:start
+
+      - run: npm run composer:install
+      - run: npm run test:php
+      - run: npm run lint:php
+
+      - name: Stop wp-env
+        if: always()
+        run: npm run env:stop
