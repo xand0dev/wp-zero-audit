@@ -128,7 +128,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 
 <section class="band" id="evening"><div class="wrap">
   <div class="head">
     <h2>Вечір за годинником</h2>
-    <p>Спершу я затвердив intent з межами безпеки, JSON-контракт і два ADR. Потім три агенти Claude Code працювали паралельно, кожен у своєму git worktree і тільки у своїх папках. Кожен PR проходив CI і рев'ю Codex, мерджив тільки я. Часи взяті з git і GitHub.</p>
+    <p>Спершу я затвердив intent з межами безпеки, JSON-контракт і два ADR. Потім три агенти Claude Code працювали паралельно, кожен у своєму git worktree і тільки у своїх папках. PR #1–#3 пройшли рев'ю Codex, PR #2–#4 пройшли CI, мерджив тільки я. Часи взяті з git і GitHub.</p>
   </div>
   <div class="tl">
     <div class="axis"><span></span><div class="ticks" id="ticks"></div></div>
@@ -236,7 +236,7 @@ document.getElementById('sum').innerHTML = sum.map(([l, k, v]) => `<div class="b
 document.getElementById('figs').innerHTML = [
   ['219', 'тестів PHPUnit, мережа в тестах замокана'],
   ['34', 'тести Jest для адмінки'],
-  ['4', 'PR, CI зелений на кожному'],
+  ['4', 'PR, усі змерджені мною'],
   ['18', 'перевірок у звіті, кожна з доказом'],
 ].map(([v, l]) => `<div><b>${esc(v)}</b>${esc(l)}</div>`).join('');
 
